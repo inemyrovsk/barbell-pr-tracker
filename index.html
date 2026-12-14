@@ -63,7 +63,7 @@ button:disabled{opacity:.45;cursor:default}
 .shr{margin-top:14px}.shr .go{margin-top:0}
 .stage{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 24px;margin-top:10px}
 .scw{position:relative;flex:3 1 440px}
-#scene{display:block;width:100%;height:auto;overflow:visible}
+#scene{display:block;width:100%;height:auto;overflow:hidden}
 .standw{flex:1 1 170px;max-width:280px;margin-inline:auto;text-align:center}
 #stand{display:block;width:100%;max-height:240px}
 @media(max-width:600px){#stand{max-height:160px}}
@@ -235,8 +235,9 @@ const th=p=>{const kg=S.unit==='kg'?p[0]:p[0]/KG;return S.plates==='bumper'?5+.8
 const status=t=>$('#st').textContent=t;
 
 // ---- drawing: a 3/4 view from the right, so each plate shows its +x face as an ellipse K as wide as it is tall
-const K=.42,CY=140,F1='Barlow Condensed,Arial Narrow,sans-serif',HOLE=7;
-const DEFS=`<defs><linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8fa"/><stop offset=".4" stop-color="#c6ccd2"/><stop offset=".75" stop-color="#8d949c"/><stop offset="1" stop-color="#5f666e"/></linearGradient><linearGradient id="post" x1="0" x2="1"><stop offset="0" stop-color="#8d949c"/><stop offset=".35" stop-color="#e7eaed"/><stop offset="1" stop-color="#737a82"/></linearGradient><radialGradient id="hub" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c9ced3"/><stop offset="1" stop-color="#6b727a"/></radialGradient><radialGradient id="iron" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#4b5057"/><stop offset=".45" stop-color="#202226"/><stop offset="1" stop-color="#0b0c0d"/></radialGradient><linearGradient id="lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient><linearGradient id="bandshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".28" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient><radialGradient id="fsh"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><radialGradient id="spot"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b99b6c"/><stop offset="1" stop-color="#e3cfa4"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient><pattern id="knurl" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1" height="2.6" fill="#000" fill-opacity=".3"/></pattern><filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter></defs>`;
+const K=.42,F1='Barlow Condensed,Arial Narrow,sans-serif',HOLE=7;
+let CY=140; // bar height; the deadlift scene lowers it so the plates rest on the floor
+const DEFS=`<defs><linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8fa"/><stop offset=".4" stop-color="#c6ccd2"/><stop offset=".75" stop-color="#8d949c"/><stop offset="1" stop-color="#5f666e"/></linearGradient><linearGradient id="post" x1="0" x2="1"><stop offset="0" stop-color="#8d949c"/><stop offset=".35" stop-color="#e7eaed"/><stop offset="1" stop-color="#737a82"/></linearGradient><radialGradient id="hub" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c9ced3"/><stop offset="1" stop-color="#6b727a"/></radialGradient><radialGradient id="iron" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#4b5057"/><stop offset=".45" stop-color="#202226"/><stop offset="1" stop-color="#0b0c0d"/></radialGradient><linearGradient id="lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient><linearGradient id="bandshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".28" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient><radialGradient id="fsh"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><radialGradient id="spot"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b99b6c"/><stop offset="1" stop-color="#e3cfa4"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient><pattern id="knurl" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1" height="2.6" fill="#000" fill-opacity=".3"/></pattern><filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter><linearGradient id="mat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2e33"/><stop offset="1" stop-color="#3b3f45"/></linearGradient><linearGradient id="blk" x1="0" x2="1"><stop offset="0" stop-color="#4a4e55"/><stop offset=".4" stop-color="#1f2124"/><stop offset="1" stop-color="#0c0d0e"/></linearGradient></defs>`;
 const f1=n=>n.toFixed(1);
 const iron=()=>S.plates!=='bumper';
 const diam=p=>iron()?p[3]:p[2];
@@ -280,20 +281,42 @@ function bar(pl,i0=1/0){
    +rod(700,886,HOLE)+Rp.map(q=>plate(q,80)).join('')+(has?clip(outR):'')+rod(has?outR+8:700,886,HOLE)
    +`<g transform="translate(886 ${CY}) scale(${K} 1)"><circle r="${HOLE}" fill="#e3e7eb"/><circle r="4.5" fill="none" stroke="#9aa1a9" stroke-width="1"/></g>`;
 }
-// display piece: a plywood box top, a clear acrylic block engraved with the lift and PR, a blurred gym behind
+// display piece: a plywood box top with a blurred gym behind
 const GYM=`<g filter="url(#soft)" opacity=".85"><rect x="590" y="-40" width="12" height="270" fill="#050506"/><rect x="650" y="-40" width="12" height="270" fill="#050506"/><rect x="590" y="40" width="72" height="8" fill="#050506"/><circle cx="780" cy="196" r="28" fill="#3f8f45" opacity=".35"/><circle cx="120" cy="200" r="20" fill="#000" opacity=".6"/><circle cx="330" cy="30" r="12" fill="#fff" opacity=".08"/><circle cx="560" cy="16" r="16" fill="#fff" opacity=".06"/><circle cx="840" cy="70" r="10" fill="#fff" opacity=".08"/></g>`;
 const BOX=`<polygon points="-40,226 940,226 960,298 -60,298" fill="url(#wood)"/>${[236,247,259,272,286].map((y,i)=>`<path d="M-40 ${y}C200 ${y-3+i} 520 ${y+4} 940 ${y-2}" fill="none" stroke="#8a6a3c" stroke-opacity=".16" stroke-width=".9"/>`).join('')}<ellipse cx="450" cy="262" rx="380" ry="34" fill="url(#spot)"/><rect x="-60" y="298" width="1020" height="22" fill="#d6be8e"/>${[302,306,310,314,318].map(y=>`<line x1="-60" x2="960" y1="${y}" y2="${y}" stroke="#a9874f" stroke-opacity=".55" stroke-width="1"/>`).join('')}<line x1="-60" x2="960" y1="298.5" y2="298.5" stroke="#f4e8cc" stroke-width="1.2"/>`;
-function block(lab){
-  const n=esc(String(lab?.n||'').toUpperCase().slice(0,22)),w=esc(lab?.w||'');
-  return `<ellipse cx="462" cy="256" rx="82" ry="8" fill="url(#fsh)"/><ellipse cx="482" cy="266" rx="54" ry="5" fill="#fff" opacity=".14"/>`
-   +`<polygon points="508,146 526,138 526,244 508,252" fill="#fff" fill-opacity=".07"/><rect x="392" y="146" width="116" height="106" fill="url(#glass)"/><polygon points="392,146 508,146 526,138 410,138" fill="#fff" fill-opacity=".2"/>`
-   +`<path d="M392 252V146H508V252ZM508 146L526 138V244L508 252M392 146L410 138H526" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.1" stroke-linejoin="round"/><line x1="398" y1="150" x2="398" y2="248" stroke="#fff" stroke-opacity=".28" stroke-width="2"/><line x1="503" y1="150" x2="503" y2="248" stroke="#fff" stroke-opacity=".12" stroke-width="1.5"/>`
-   +`<text x="450" y="203" text-anchor="middle" font-size="9" letter-spacing="1.6" fill="#fff" fill-opacity=".62" font-family="${F1}" font-weight="700">${n}</text><text x="450" y="228" text-anchor="middle" font-size="20" fill="#fff" fill-opacity=".72" font-family="${F1}" font-weight="800">${w}</text>`;
+// each lift gets its own setup on the box: bench press on a bench with uprights, deadlift on the floor, the rest in a squat rack
+const rigFor=name=>/bench/i.test(name)?'bench':/dead|rdl|clean|snatch|row/i.test(name)?'floor':'rack';
+const withCY=(y,f)=>{const o=CY;CY=y;try{return f()}finally{CY=o}};
+// black powder-coated upright standing on the box (feet at y 252), a row of holes, a J-hook under the bar
+const upright=(x,top)=>`<rect x="${x}" y="${top}" width="12" height="${252-top}" fill="url(#blk)"/><rect x="${x+12}" y="${top+3}" width="5" height="${249-top}" fill="#0a0b0c"/>`
+ +Array.from({length:Math.floor((240-top)/11)},(_,i)=>top+12+i*11).filter(y=>Math.abs(y-CY)>12).map(y=>`<circle cx="${x+6}" cy="${y}" r="1.5" fill="#000"/>`).join('')
+ +`<rect x="${x-9}" y="${CY+5}" width="30" height="8" rx="2" fill="#26282c"/>`;
+// base plate running toward the viewer, so the upright stands
+const foot=x=>`<polygon points="${x-14},249 ${x+26},249 ${x+62},266 ${x+22},266" fill="#1d1e21"/><polygon points="${x+22},266 ${x+62},266 ${x+62},271 ${x+22},271" fill="#0a0b0c"/><line x1="${x-14}" y1="249" x2="${x+26}" y2="249" stroke="#4a4e55" stroke-width="1"/>`;
+// the J-hook's front lip, drawn over the bar so the bar sits in the hook
+const hookLip=x=>`<rect x="${x+3}" y="${CY-6}" width="6" height="19" rx="2" fill="#26282c"/><rect x="${x+3}" y="${CY-6}" width="6" height="2.5" rx="1.2" fill="#5d636b"/>`;
+function benchRig(){
+  return `<ellipse cx="470" cy="270" rx="110" ry="9" fill="url(#fsh)"/><rect x="262" y="245" width="374" height="7" fill="#141517"/>`+foot(262)+foot(624)+upright(262,104)+upright(624,104)
+   +`<rect x="410" y="212" width="8" height="40" fill="url(#blk)"/><rect x="398" y="249" width="34" height="5" rx="1.5" fill="#0a0b0c"/>`
+   +`<polygon points="396,198 504,198 548,218 440,218" fill="#2a2c30"/><polyline points="396,198 504,198 548,218" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.2"/>`
+   +`<polygon points="440,218 548,218 548,232 440,232" fill="#141517"/><line x1="444" y1="225" x2="544" y2="225" stroke="#3a3d42" stroke-width="1" stroke-dasharray="3 3"/><polygon points="396,198 440,218 440,232 396,212" fill="#1c1d20"/>`
+   +`<rect x="520" y="232" width="9" height="38" fill="url(#blk)"/><rect x="500" y="268" width="56" height="5" rx="1.5" fill="#0a0b0c"/>`;
 }
-function scene(pl,i0,lab){
-  const w=pl.reduce((s,p)=>s+th(p),0);
-  const sh=pl.length?`<ellipse cx="${f1(204-w/2)}" cy="258" rx="${f1(42+w/2)}" ry="7" fill="url(#fsh)"/><ellipse cx="${f1(700+w/2)}" cy="258" rx="${f1(42+w/2)}" ry="7" fill="url(#fsh)"/>`:'';
-  return GYM+BOX+sh+block(lab)+bar(pl,i0);
+function rackRig(){
+  // safety arm sticking out toward the viewer below the bar
+  const arm=x=>`<polygon points="${x+2},204 ${x+12},204 ${x+56},224 ${x+46},224" fill="#2e3034"/><polygon points="${x+46},224 ${x+56},224 ${x+56},229 ${x+46},229" fill="#0a0b0c"/>`;
+  return foot(262)+foot(624)+upright(262,16)+upright(624,16)+`<rect x="262" y="16" width="379" height="10" fill="url(#blk)"/><line x1="262" y1="16" x2="641" y2="16" stroke="#4a4e55" stroke-width="1"/>`+arm(262)+arm(624);
+}
+// deadlift platform: rubber mats either side of a plywood strip
+const MATS=`<polygon points="-40,229 330,229 352,296 -58,296" fill="url(#mat)"/><polygon points="570,229 940,229 958,296 548,296" fill="url(#mat)"/><polyline points="-40,229 330,229 352,296" fill="none" stroke="#5a5f67" stroke-width="1.2"/><polyline points="548,296 570,229 940,229" fill="none" stroke="#5a5f67" stroke-width="1.2"/>`;
+function scene(pl,i0,rig='rack'){
+  const floor=rig==='floor';
+  // on the floor the biggest plate (or the bare sleeve) touches the platform; on a rack the bar sits in the hooks
+  return withCY(floor?252-(pl.length?100*Math.max(...pl.map(diam)):HOLE):140,()=>{
+    const w=pl.reduce((s,p)=>s+th(p),0),y=floor?253:258;
+    const sh=pl.length?`<ellipse cx="${f1(204-w/2)}" cy="${y}" rx="${f1(42+w/2)}" ry="7" fill="url(#fsh)"/><ellipse cx="${f1(700+w/2)}" cy="${y}" rx="${f1(42+w/2)}" ry="7" fill="url(#fsh)"/>`:'';
+    return GYM+BOX+(floor?MATS:sh)+(rig==='bench'?benchRig():rig==='rack'?rackRig():'')+(floor?sh:'')+bar(pl,i0)+(floor?'':hookLip(262)+hookLip(624));
+  });
 }
 // plate stand: plates lie flat on a peg, seen from above at a slant, on the same plywood
 function stand(pl){
@@ -374,7 +397,7 @@ function render(){
   if(sig!==last.sig){
     const prev=last.key===key?last.pl:[];
     let i0=ld.out.findIndex((p,i)=>p[0]!==prev[i]);if(i0<0)i0=1/0;
-    $('#scene').innerHTML=DEFS+scene(ld.out,i0,{n:l.name,w:b?fmt(b.v)+' '+u.toUpperCase():''});
+    $('#scene').innerHTML=DEFS+scene(ld.out,i0,rigFor(l.name));
     last={key,sig,pl:ld.out.map(p=>p[0])};
   }
   const nd=g==null?[]:need(load(g,u).out,ld.out);
@@ -504,7 +527,7 @@ async function makeArt(){
   const c=cardData();if(!c)return null;
   const{u,b}=c,F='"Barlow Condensed",Barlow,system-ui,sans-serif',B='Barlow,system-ui,sans-serif';
   await Promise.all(['800','700'].map(w=>document.fonts?.load(`${w} 100px "Barlow Condensed"`))).catch(()=>{});
-  const[sc,lone]=await Promise.all([svgImg(scene(c.pl,1/0,{n:c.name,w:fmt(b.v)+' '+u.toUpperCase()}),[0,0,900,320]),svgImg(bar(c.pl),[0,30,900,220])]);
+  const[sc,lone]=await Promise.all([svgImg(scene(c.pl,1/0,rigFor(c.name)),[0,0,900,320]),svgImg(bar(c.pl),[0,30,900,220])]);
   // story: text kept between y 250 and 1670, clear of Instagram's own top and bottom bars
   const s=document.createElement('canvas');s.width=1080;s.height=1920;const x=s.getContext('2d');
   x.fillStyle='#141517';x.fillRect(0,0,1080,1920);x.fillStyle='rgba(255,255,255,.045)';
