@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barbell PR tracker</title>
+<meta name="claude:search" content="A personal strength tracker that shows each lift's personal record as a loaded barbell with colour-coded bumper plates on a rack. Log a lift's weight and date, set a goal, and a plate stand beside the bar holds the plates still needed. Share a PR as an Instagram story image or a barbell sticker. Works in kilograms or pounds; like a desk mini barbell, a plate calculator and a PR log in one.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="PR Bar">
+<meta name="theme-color" content="#141517">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1012);--ink:light-dark(#121316,#eceef0);--mute:light-dark(#585d65,#9aa0a8);--line:light-dark(#dfe2e6,#2a2d31);--field:light-dark(#f3f4f6,#1a1c1f);--red:#d8232a;--floor:#141517}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3.5vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+#hero{background-color:var(--floor);background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:56px 56px;color:#eceef0}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:22px;font-weight:700}
+h2{font-size:clamp(38px,6vw,52px);font-weight:800}
+h3{font-size:26px;font-weight:700;margin-bottom:6px}
+button{font:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #f5c518;outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.seg{display:flex;border:1px solid #3a3d42;border-radius:999px;padding:3px}
+.seg button{min-height:38px;min-width:54px;border:0;border-radius:999px;background:none;color:inherit;font-weight:600}
+.seg button[aria-pressed=true]{background:#eceef0;color:var(--floor)}
+#shelf{display:flex;gap:10px;overflow-x:auto;padding:14px 2px 6px;scroll-snap-type:x proximity}
+.lift{flex:none;width:152px;padding:10px 12px;border-radius:12px;border:1px solid #2c2f34;background:#1b1d20;color:inherit;text-align:left;display:grid;gap:2px;scroll-snap-align:start}
+.lift svg{width:100%;height:34px}
+.lift span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lift b{font:700 22px/1 "Barlow Condensed",sans-serif}
+.lift.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.lift.add{place-content:center;text-align:center;color:#a9afb6;border-style:dashed;min-height:96px}
+#addf{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#addf[hidden]{display:none}
+#addf input{flex:1 1 200px;max-width:320px}
+.read{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 32px;margin-top:20px}
+#pr{font-size:18px;margin-top:4px;color:#c9cdd2}
+#pr b{color:#fff;font:700 26px "Barlow Condensed",sans-serif}
+.goal{display:grid;gap:6px;justify-items:start}
+.prog{width:min(320px,70vw);height:8px;border-radius:4px;background:#2c2f34;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--red)}
+.lab{color:#a9afb6}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-grid;place-items:center;min-width:38px;height:28px;padding:0 8px;border-radius:6px;font:700 16px "Barlow Condensed",sans-serif}
+.stage{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 24px;margin-top:10px}
+#scene{display:block;flex:3 1 440px;height:auto}
+.standw{flex:1 1 170px;max-width:280px;margin-inline:auto;text-align:center}
+#stand{display:block;width:100%;max-height:230px}
+@media(max-width:600px){#stand{max-height:150px}}
+#cap{justify-content:center;font-size:15px;color:#c9cdd2;min-height:28px}
+.new{animation:slide .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms)}
+@keyframes slide{from{transform:translateX(var(--dx));opacity:0}}
+@media(prefers-reduced-motion:reduce){.new{animation:none}}
+#work .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(28px,4vw,64px)}
+form{margin:0 0 28px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input{font:16px Barlow,system-ui,sans-serif;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row input{flex:1 1 140px;width:auto}
+.u{font-weight:600;color:var(--mute);min-width:24px}
+.step,.ghost{min-height:44px;min-width:58px;padding:0 12px;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:10px;font-weight:600}
+.go{min-height:48px;padding:0 24px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700;font-size:18px;margin-top:16px}
+.row .go{margin-top:0}
+#steps{margin-top:8px}
+#rml{margin-top:4px;border-color:transparent;background:none;color:var(--mute);padding-inline:0;text-decoration:underline}
+#st,.empty{color:var(--mute);font-size:15px}
+.hrow{padding:8px 0;border-bottom:1px solid var(--line)}
+.ht{display:flex;align-items:center;gap:12px}
+.ht span:first-child{flex:1;color:var(--mute)}
+.ht b{font:700 22px "Barlow Condensed",sans-serif}
+.dl{min-width:70px;text-align:right;font-weight:600}
+.dl em{font-style:normal;color:#fff;background:var(--red);border-radius:5px;padding:1px 6px;margin-left:4px;font-size:14px}
+.del{min-width:44px;min-height:44px;border:0;background:none;color:var(--mute);font-size:22px;border-radius:8px}
+.hb{height:6px;border-radius:3px;background:var(--field)}
+.hb i{display:block;height:100%;border-radius:3px;background:var(--mute)}
+.hrow.pr .hb i{background:var(--red)}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);padding:8px 8px 8px 16px;border-radius:12px;background:#1b1d20;color:#eceef0;box-shadow:0 8px 24px #0006}
+#toast[hidden]{display:none}
+[hidden]{display:none!important}
+.shr{margin-top:14px}.shr .go{margin-top:0}
+.ghost.dk{background:#1b1d20;border-color:#3a3d42;color:#eceef0}
+#a2hs{color:var(--mute);font-size:15px}
+#undo{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:none;color:#f5c518;font-weight:700}
+</style>
+</head>
+<body>
+
+<section id="hero" class="band"><div class="in">
+  <div class="top">
+    <h1>Barbell PR tracker</h1>
+    <div class="seg" id="unit" role="group" aria-label="Units"><button type="button" data-u="kg">kg</button><button type="button" data-u="lb">lb</button></div>
+  </div>
+  <div id="shelf" aria-label="Your lifts"></div>
+  <form id="addf" hidden><label for="nl" style="flex-basis:100%;margin:0">New lift name</label><input id="nl" maxlength="40" required placeholder="Front squat"><button class="go" type="submit">Add</button><button class="ghost" type="button" id="addx">Cancel</button></form>
+  <div class="read">
+    <div><h2 id="name">Bench press</h2><div id="pr">Loading your lifts…</div>
+      <div class="row shr" id="shr" hidden><button class="go" id="story" type="button">Share story</button><button class="ghost dk" id="stk" type="button">Copy sticker</button></div></div>
+    <div class="goal"><div id="goal"></div><div id="side" class="chips"></div></div>
+  </div>
+  <div class="stage">
+    <svg id="scene" viewBox="0 0 900 300" role="img" aria-label="Barbell loaded to your current PR"></svg>
+    <div class="standw"><svg id="stand" viewBox="0 0 220 300" role="img" aria-label="Plate stand holding the plates for your goal"></svg><div id="cap" class="chips"></div></div>
+  </div>
+</div></section>
+
+<section id="work" class="band"><div class="in">
+  <div>
+    <form id="logf">
+      <h3>Log a lift</h3>
+      <label for="w">Weight on the bar</label>
+      <div class="row"><input id="w" type="number" inputmode="decimal" step="any" min="1" max="1500" required><span class="u" id="wu">kg</span></div>
+      <div class="row" id="steps"></div>
+      <label for="d">Date</label>
+      <input id="d" type="date" required>
+      <button class="go" id="save" type="submit" disabled>Log it</button>
+    </form>
+    <form id="goalf">
+      <h3>Goal</h3>
+      <label for="g">Goal weight (leave empty to clear)</label>
+      <div class="row"><input id="g" type="number" inputmode="decimal" step="any" min="1" max="1500"><span class="u" id="gu">kg</span><button class="go" id="gset" type="submit" disabled>Set goal</button></div>
+      <button class="ghost" id="rml" type="button" hidden>Remove this lift</button>
+    </form>
+    <p id="st">Connecting…</p>
+    <div class="row" id="data" hidden><button class="ghost" id="exp" type="button">Export backup</button><button class="ghost" id="impb" type="button">Import</button><input type="file" id="imp" accept=".json,application/json" hidden></div>
+    <p id="a2hs" hidden>On iPhone: tap Share, then Add to Home Screen, to keep it next to your apps.</p>
+  </div>
+  <div>
+    <h3>History</h3>
+    <div id="hist"></div>
+  </div>
+</div></section>
+
+<div id="toast" role="status" hidden><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const BAR={kg:20,lb:45},KG=2.20462,STEP={kg:[-2.5,2.5,5,10],lb:[-5,5,10,20]};
+// [weight, colour, diameter as share of a full bumper]; competition colours
+const PL={kg:[[25,'#d8232a',1],[20,'#1f5fd6',1],[15,'#f5c518',1],[10,'#1e9e57',1],[5,'#f1f1ee',.66],[2.5,'#d8232a',.5],[1.25,'#c3c8ce',.42]],
+lb:[[45,'#1f5fd6',1],[35,'#f5c518',1],[25,'#1e9e57',1],[10,'#f1f1ee',.66],[5,'#d8232a',.5],[2.5,'#c3c8ce',.42]]};
+const LIGHT=['#f5c518','#f1f1ee','#c3c8ce'];
+const DEF=[['bench','Bench press'],['squat','Squat'],['deadlift','Deadlift'],['ohp','Overhead press']];
+let S={unit:'kg'},L={},P={},cur='bench',ready=false,put=()=>{},del=()=>{},last={},tt,undo,art={},pt;
+// the site's own address, printed on story images; empty inside claude.ai or from a local file
+const SITE=/^https?:$/.test(location.protocol)&&!/claude/.test(location.host)?(location.host+location.pathname.replace(/index\.html$/,'')).replace(/\/$/,''):'';
+
+const fmt=w=>String(+(+w).toFixed(2));
+// entries keep the unit they were logged in; shown in the other unit they round to 0.5
+const cv=(w,u)=>u===S.unit?w:Math.round((u==='kg'?w*KG:w/KG)*2)/2;
+const load=(w,u)=>{let s=(w-BAR[u])/2;const out=[];if(s<0)return{out,rest:0,under:true};for(const p of PL[u])while(s>=p[0]-1e-9){out.push(p);s-=p[0]}return{out,rest:Math.round(s*100)/100}};
+// shortcut: stand shows plates to add only; a swap (take a 10 off) is not shown
+const need=(goal,have)=>{const h=have.map(p=>p[0]);return goal.filter(p=>{const i=h.indexOf(p[0]);if(i<0)return true;h.splice(i,1);return false})};
+const ws=pl=>pl.map(p=>p[0]).join();
+console.assert(ws(load(315,'lb').out)==='45,45,45','315 lb is three plates a side');
+console.assert(ws(load(140,'kg').out)==='25,25,10'&&load(101,'kg').rest===.5&&load(15,'kg').under,'kg loading');
+console.assert(ws(need(load(160,'kg').out,load(140,'kg').out))==='20','stand diff');
+
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const day=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
+const isDef=id=>DEF.some(d=>d[0]===id);
+const lifts=()=>[...DEF.map(([id,name])=>({id,name,...L[id]})),...Object.entries(L).filter(([id])=>!isDef(id)).map(([id,v])=>({...v,id})).sort((a,b)=>(a.t||0)-(b.t||0))];
+const ents=id=>Object.entries(P).filter(([,e])=>e.lift===id).map(([k,e])=>({...e,k,v:cv(+e.w,e.u)})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.t||0)-(b.t||0));
+const best=es=>es.reduce((m,e)=>!m||e.v>m.v?e:m,null);
+const chips=pl=>pl.map(p=>`<span class="chip" style="background:${p[1]};color:${LIGHT.includes(p[1])?'#111':'#fff'}">${fmt(p[0])}</span>`).join('');
+const th=p=>5+.85*(S.unit==='kg'?p[0]:p[0]/KG);
+const status=t=>$('#st').textContent=t;
+
+function bar(pl,i0=1/0){
+  const k=Math.min(1,176/(pl.reduce((s,p)=>s+th(p)+2,0)||1));
+  let lx=196,rx=704,g='';
+  pl.forEach((p,i)=>{
+    const t=(th(p)*k).toFixed(1),H=200*p[2],y=110-H/2;
+    const a=dx=>i>=i0?` class="new" style="--i:${i-i0};--dx:${dx}px"`:'';
+    const plate=x=>`<rect x="${x.toFixed(1)}" y="${y}" width="${t}" height="${H}" rx="3" fill="${p[1]}" stroke="#000" stroke-opacity=".3"/><rect x="${x.toFixed(1)}" y="${y}" width="${t}" height="${H}" rx="3" fill="url(#sh)"/>`;
+    lx-=th(p)*k+2*k;
+    g+=`<g${a(-60)}>${plate(lx)}</g><g${a(60)}>${plate(rx)}</g>`;
+    rx+=th(p)*k+2*k;
+  });
+  return `<rect x="16" y="103" width="184" height="14" rx="3" fill="url(#steel)"/><rect x="200" y="106" width="500" height="8" fill="url(#steel)"/><rect x="700" y="103" width="184" height="14" rx="3" fill="url(#steel)"/><rect x="194" y="95" width="10" height="30" rx="2" fill="#6b7178"/><rect x="696" y="95" width="10" height="30" rx="2" fill="#6b7178"/>`+g;
+}
+const DEFS=`<defs><linearGradient id="sh" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".4"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient><linearGradient id="sv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".4"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient><linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f4"/><stop offset="1" stop-color="#7f868e"/></linearGradient></defs>`;
+const RACK=`<ellipse cx="450" cy="289" rx="420" ry="8" fill="#000" opacity=".6"/>
+<rect x="262" y="66" width="14" height="218" fill="url(#steel)"/><rect x="624" y="66" width="14" height="218" fill="url(#steel)"/>
+<rect x="236" y="280" width="66" height="8" rx="2" fill="#6b7178"/><rect x="598" y="280" width="66" height="8" rx="2" fill="#6b7178"/>
+<rect x="396" y="200" width="108" height="24" rx="5" fill="#34373c"/><rect x="396" y="200" width="108" height="5" rx="2" fill="#5a5f66"/><rect x="442" y="224" width="16" height="58" fill="#6b7178"/><rect x="414" y="280" width="72" height="8" rx="2" fill="#6b7178"/>
+<rect x="256" y="114" width="26" height="9" rx="2" fill="#4a4e54"/><rect x="618" y="114" width="26" height="9" rx="2" fill="#4a4e54"/>`;
+function stand(pl){
+  const k=Math.min(1,180/(pl.reduce((s,p)=>s+th(p)+2,0)||1));let y=272,g='';
+  for(const p of pl){const t=th(p)*k,W=160*p[2],x=(110-W/2).toFixed(1);y-=t+2*k;
+    g+=`<rect x="${x}" y="${y.toFixed(1)}" width="${W}" height="${t.toFixed(1)}" rx="3" fill="${p[1]}" stroke="#000" stroke-opacity=".3"/><rect x="${x}" y="${y.toFixed(1)}" width="${W}" height="${t.toFixed(1)}" rx="3" fill="url(#sv)"/>`}
+  return `<ellipse cx="110" cy="289" rx="100" ry="7" fill="#000" opacity=".6"/><rect x="104" y="64" width="12" height="212" rx="3" fill="url(#steel)"/><rect x="30" y="272" width="160" height="14" rx="7" fill="#6b7178"/>`+g;
+}
+
+function render(){
+  const u=S.unit,ls=lifts();
+  if(!ls.some(l=>l.id===cur))cur=ls[0].id;
+  const l=ls.find(x=>x.id===cur),es=ents(cur),b=best(es),ld=b?load(b.v,u):{out:[],rest:0};
+  const g=l.goal&&+l.goal.w>0?cv(+l.goal.w,l.goal.u):null;
+  for(const x of document.querySelectorAll('[data-u]'))x.setAttribute('aria-pressed',x.dataset.u===u);
+  $('#wu').textContent=$('#gu').textContent=u;
+  $('#save').disabled=$('#gset').disabled=!ready;
+  $('#rml').hidden=isDef(cur);
+  $('#shelf').innerHTML=ls.map(x=>{const xb=best(ents(x.id));return `<button type="button" class="lift${x.id===cur?' on':''}" data-id="${esc(x.id)}" aria-pressed="${x.id===cur}"><svg viewBox="0 0 900 220" aria-hidden="true">${bar(xb?load(xb.v,u).out:[])}</svg><span>${esc(x.name)}</span><b>${xb?fmt(xb.v)+' '+u:'—'}</b></button>`}).join('')+`<button type="button" class="lift add" id="addl"${ready?'':' disabled'}>+ Add lift</button>`;
+
+  $('#name').textContent=l.name;
+  $('#pr').innerHTML=b?`PR <b>${fmt(b.v)} ${u}</b> · ${esc(day(b.d))}`:ready?'No PR yet. Log your first lift below.':'Loading your lifts…';
+  $('#side').innerHTML=!b?'':ld.under?`<span class="lab">Lighter than the empty ${BAR[u]} ${u} bar</span>`:`<span class="lab">Per side</span> ${chips(ld.out)||'<span class="lab">empty bar</span>'}${ld.rest?` <span class="lab">+${fmt(ld.rest)} ${u} won't load with standard plates</span>`:''}`;
+  $('#shr').hidden=!b;
+  // pre-render the share images so the tap can open the share sheet straight away (Safari drops it after a long await)
+  if(b){const s=cardData().sig;if(s!==art.sig){art={sig:s};clearTimeout(pt);pt=setTimeout(()=>makeArt().catch(()=>{}),400)}}
+  $('#goal').innerHTML=g==null?'<span class="lab">No goal set</span>':`<div class="prog"><i style="width:${b?Math.min(100,b.v/g*100).toFixed(1):0}%"></i></div><span>Goal <b>${fmt(g)} ${u}</b> · ${b&&b.v>=g?'reached':fmt(g-(b?b.v:0))+' '+u+' to go'}</span>`;
+
+  // redraw the bar only when its plates change, so a late save echo doesn't cut the slide-in
+  const key=cur+u,sig=key+'|'+ws(ld.out);
+  if(sig!==last.sig){
+    const prev=last.key===key?last.pl:[];
+    let i0=ld.out.findIndex((p,i)=>p[0]!==prev[i]);if(i0<0)i0=1/0;
+    $('#scene').innerHTML=DEFS+RACK+bar(ld.out,i0);
+    last={key,sig,pl:ld.out.map(p=>p[0])};
+  }
+  const nd=g==null?[]:need(load(g,u).out,ld.out);
+  $('#stand').innerHTML=stand(nd);
+  $('#cap').innerHTML=g==null?'Set a goal and the stand holds the plates you add next.':b&&b.v>=g?'Goal reached. Set the next one.':nd.length?`<span class="lab">Next per side</span> ${chips(nd)}`:'Your goal needs plates smaller than the set.';
+
+  let top=0;
+  const mx=Math.max(1,...es.map(e=>e.v));
+  const rows=es.map((e,i)=>{const r={...e,pr:e.v>top,dl:i?e.v-es[i-1].v:null};top=Math.max(top,e.v);return r}).reverse();
+  $('#hist').innerHTML=rows.length?rows.map(r=>`<div class="hrow${r.pr?' pr':''}"><div class="ht"><span>${esc(day(r.d))}</span><b>${fmt(r.v)} ${u}</b><span class="dl">${r.dl==null?'':(r.dl>0?'+':'')+fmt(r.dl)}${r.pr?'<em>PR</em>':''}</span><button type="button" class="del" data-k="${esc(r.k)}" aria-label="Remove ${fmt(r.v)} ${u} on ${esc(day(r.d))}">×</button></div><div class="hb"><i style="width:${(r.v/mx*100).toFixed(1)}%"></i></div></div>`).join(''):`<p class="empty">Nothing logged for ${esc(l.name)} yet. Your first entry loads the bar.</p>`;
+}
+
+function prefill(){
+  const b=best(ents(cur)),l=lifts().find(x=>x.id===cur);
+  $('#w').value=fmt(b?b.v+STEP[S.unit][1]:BAR[S.unit]);
+  $('#d').value=today();
+  $('#g').value=l?.goal&&+l.goal.w>0?fmt(cv(+l.goal.w,l.goal.u)):'';
+  $('#steps').innerHTML=STEP[S.unit].map(s=>`<button type="button" class="step" data-s="${s}" aria-label="${s>0?'Add':'Subtract'} ${fmt(Math.abs(s))} ${S.unit}">${s>0?'+':'−'}${fmt(Math.abs(s))}</button>`).join('');
+}
+function toast(msg,fn){undo=fn;$('#tmsg').textContent=msg;$('#undo').hidden=!fn;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,7000)}
+
+// one in-memory copy; db or localStorage persists it
+const mem=(k,id,v)=>{if(k==='set'){if(v)S=v}else{const t=k==='lift'?L:P;if(v)t[id]=v;else delete t[id]}};
+function local(note){
+  let d={};try{d=JSON.parse(localStorage.getItem('pr-tracker'))||{}}catch{}
+  L=d.L||{};P=d.P||{};if(d.S?.unit==='lb')S={unit:'lb'};
+  const save=()=>{try{localStorage.setItem('pr-tracker',JSON.stringify({L,P,S}))}catch{status('This browser blocks storage: entries last until you close the page.')}};
+  put=(k,id,v)=>{mem(k,id,v);save();render()};
+  del=(k,id)=>{mem(k,id,null);save();render()};
+  status(note);$('#data').hidden=false;
+}
+function remote(db,uid){
+  const base='data/users/'+uid,path=(k,id)=>base+(k==='pr'?'/lists/prs/':'/')+id;
+  const fail=()=>status("Couldn't reach your saved lifts. Check your connection; changes save when it's back.");
+  put=(k,id,v)=>{mem(k,id,v);render();db.doc(path(k,id)).set(v).catch(fail)};
+  del=(k,id)=>{mem(k,id,null);render();db.doc(path(k,id)).delete().catch(fail)};
+  let got=0;const tm=setTimeout(()=>status('Still waiting for your saved lifts…'),10000);
+  const arrive=bit=>{const first=got!==3;got|=bit;if(got===3&&first){clearTimeout(tm);ready=true;status('Saved to your Claude account, so it is on every device you sign in on.');prefill()}render()};
+  db.collection(base).onSnapshot(qs=>{L={};for(const d of qs.docs){const v=d.data();if(d.id==='_settings'){if(v.unit==='kg'||v.unit==='lb')S={unit:v.unit}}else if(typeof v.name==='string')L[d.id]=v}arrive(1)},fail);
+  db.collection(base+'/lists/prs').onSnapshot(qs=>{P={};for(const d of qs.docs){const v=d.data();if(typeof v.lift==='string'&&+v.w>0&&(v.u==='kg'||v.u==='lb'))P[d.id]=v}arrive(2)},fail);
+}
+
+$('#shelf').onclick=e=>{
+  const x=e.target.closest('button');if(!x)return;
+  if(x.id==='addl'){$('#addf').hidden=false;$('#nl').focus();return}
+  cur=x.dataset.id;prefill();render();
+};
+$('#addx').onclick=()=>{$('#addf').hidden=true;$('#nl').value=''};
+$('#addf').onsubmit=e=>{e.preventDefault();const name=$('#nl').value.trim().slice(0,40);if(!name||!ready)return;
+  const id='c'+Date.now().toString(36);put('lift',id,{name,t:Date.now(),goal:null});cur=id;$('#addf').hidden=true;$('#nl').value='';prefill();render()};
+$('#unit').onclick=e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(!u||u===S.unit)return;put('set','_settings',{unit:u});prefill();render()};
+$('#steps').onclick=e=>{const s=e.target.closest('[data-s]');if(!s)return;const w=Math.max(0,(+$('#w').value||0)+(+s.dataset.s));$('#w').value=fmt(w)};
+$('#logf').onsubmit=e=>{e.preventDefault();if(!ready)return;
+  const w=+$('#w').value,d=$('#d').value;if(!(w>0&&w<=1500)||!/^\d{4}-\d\d-\d\d$/.test(d))return;
+  const b=best(ents(cur)),name=lifts().find(x=>x.id===cur).name,k=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  put('pr',k,{lift:cur,w,u:S.unit,d,t:Date.now()});
+  toast(`${name}: ${fmt(w)} ${S.unit} logged${!b||w>b.v?'. New PR':''}.`,()=>del('pr',k));prefill()};
+$('#goalf').onsubmit=e=>{e.preventDefault();if(!ready)return;
+  const v=$('#g').value,l=lifts().find(x=>x.id===cur);if(v!==''&&!(+v>0&&+v<=1500))return;
+  const doc={name:l.name,t:l.t||Date.now(),goal:l.goal??null},id=cur;
+  put('lift',id,{...doc,goal:v===''?null:{w:+v,u:S.unit}});
+  toast(v===''?'Goal cleared.':`Goal set: ${fmt(+v)} ${S.unit}.`,()=>{put('lift',id,doc);if(cur===id)prefill()})};
+$('#rml').onclick=()=>{if(isDef(cur)||!ready)return;const id=cur,doc=L[id],es=Object.entries(P).filter(([,e])=>e.lift===id);
+  del('lift',id);for(const[k]of es)del('pr',k);cur='bench';prefill();render();
+  toast(`Removed ${doc?.name||'lift'}.`,()=>{put('lift',id,doc);for(const[k,e]of es)put('pr',k,e);cur=id;prefill();render()})};
+$('#hist').onclick=e=>{const x=e.target.closest('[data-k]');if(!x||!ready)return;const k=x.dataset.k,v=P[k];if(!v)return;
+  del('pr',k);toast('Entry removed.',()=>put('pr',k,v))};
+$('#undo').onclick=()=>{const f=undo;undo=null;$('#toast').hidden=true;f?.()};
+
+// ---- sharing: story image (1080x1920) and a transparent barbell sticker
+function cardData(){
+  const u=S.unit,l=lifts().find(x=>x.id===cur),es=ents(cur),b=best(es);if(!b)return null;
+  const pb=best(es.slice(0,es.indexOf(b))),g=l.goal&&+l.goal.w>0?cv(+l.goal.w,l.goal.u):null,lastK=es[es.length-1].k;
+  return{u,b,pb,g,name:l.name,isNew:lastK===b.k,pl:load(b.v,u).out,sig:[cur,u,b.k,b.v,pb?.v,g,l.name,lastK].join('|')};
+}
+const svgImg=(inner,w,h)=>{const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w*2}" height="${h*2}">${DEFS}${inner}</svg>`);return img.decode().then(()=>img)};
+const pill=(x,X,Y,W,H,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,r):x.rect(X,Y,W,H);x.fill()};
+const png=el=>new Promise((ok,no)=>el.toBlob(b=>b?ok(b):no(new Error('no image')),'image/png'));
+async function makeArt(){
+  const c=cardData();if(!c)return null;
+  const{u,b}=c,F='"Barlow Condensed",Barlow,system-ui,sans-serif',B='Barlow,system-ui,sans-serif';
+  await Promise.all(['800','700'].map(w=>document.fonts?.load(`${w} 100px "Barlow Condensed"`))).catch(()=>{});
+  const[scene,lone]=await Promise.all([svgImg(RACK+bar(c.pl),900,300),svgImg(bar(c.pl),900,220)]);
+  // story: text kept between y 250 and 1670, clear of Instagram's own top and bottom bars
+  const s=document.createElement('canvas');s.width=1080;s.height=1920;const x=s.getContext('2d');
+  x.fillStyle='#141517';x.fillRect(0,0,1080,1920);x.fillStyle='rgba(255,255,255,.045)';
+  for(let i=0;i<1920;i+=72)x.fillRect(0,i,1080,2);for(let i=0;i<1080;i+=72)x.fillRect(i,0,2,1920);
+  const tag=c.isNew?'New PR':'Current PR';x.font=`700 54px ${F}`;
+  x.fillStyle=c.isNew?'#d8232a':'#3a3d42';pill(x,80,290,x.measureText(tag).width+60,84,42);x.fillStyle='#fff';x.fillText(tag,110,350);
+  x.font=`800 120px ${F}`;x.fillText(c.name,80,520,920);
+  const n=fmt(b.v);x.font=`800 290px ${F}`;x.fillText(n,72,790);const nw=x.measureText(n).width;x.font=`700 110px ${F}`;x.fillText(u,72+nw+24,790);
+  x.drawImage(scene,0,830,1080,360);
+  let cx=80,cy=1250;x.font=`600 46px ${B}`;x.fillStyle='#a9afb6';x.fillText(c.pl.length?'Per side':'Empty bar',cx,cy+52);cx+=x.measureText('Per side').width+28;
+  x.font=`700 52px ${F}`;x.textAlign='center';
+  for(const p of c.pl){const t=fmt(p[0]),w=Math.max(84,x.measureText(t).width+40);if(cx+w>1000){cx=80;cy+=96}
+    x.fillStyle=p[1];pill(x,cx,cy,w,72,12);x.fillStyle=LIGHT.includes(p[1])?'#111':'#fff';x.fillText(t,cx+w/2,cy+54);cx+=w+14}
+  x.textAlign='left';x.font=`600 52px ${B}`;x.fillStyle='#eceef0';
+  [c.pb?`+${fmt(b.v-c.pb.v)} ${u} since ${day(c.pb.d)}`:`First PR logged ${day(b.d)}`,c.g==null?'':b.v>=c.g?`Goal of ${fmt(c.g)} ${u} reached`:`${fmt(c.g-b.v)} ${u} to my ${fmt(c.g)} ${u} goal`]
+    .filter(Boolean).forEach((t,i)=>x.fillText(t,80,cy+190+i*76,920));
+  if(SITE){x.font=`600 40px ${B}`;x.fillStyle='#6b7178';x.fillText(SITE,80,1640,920)}
+  // sticker: bar and plates on transparent ground, label outlined so it reads on any photo
+  const k=document.createElement('canvas');k.width=1200;k.height=470;const y=k.getContext('2d');
+  y.drawImage(lone,0,0,1200,293);
+  const t=`${c.name} ${n} ${u}`;let fs=120;y.font=`800 ${fs}px ${F}`;while(y.measureText(t).width>1120&&fs>48)y.font=`800 ${fs-=6}px ${F}`;
+  y.textAlign='center';y.lineJoin='round';y.lineWidth=fs/7;y.strokeStyle='#141517';y.strokeText(t,600,420);y.fillStyle='#fff';y.fillText(t,600,420);
+  const[story,sticker]=await Promise.all([png(s),png(k)]);
+  return art={sig:c.sig,story,sticker};
+}
+const fresh=()=>art.story&&art.sig===cardData()?.sig;
+// share sheet where the browser has one (phones), otherwise a download
+async function give(f){
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return;if(e.name==='NotAllowedError')return toast('Image ready. Tap again to share.')}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+$('#story').onclick=async()=>{
+  try{const a=fresh()?art:await makeArt();if(a)await give(new File([a.story],'pr-story.png',{type:'image/png'}))}
+  catch{toast("Couldn't make the story image in this browser.")}
+};
+$('#stk').onclick=async()=>{
+  const p=fresh()?Promise.resolve(art.sticker):makeArt().then(a=>a.sticker);
+  // Safari wants clipboard.write called inside the tap, with the image as a promise
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);toast('Sticker copied. Open an Instagram story and paste it.')}
+  catch{try{await give(new File([await p],'pr-sticker.png',{type:'image/png'}))}catch{toast("This browser can't copy images.")}}
+};
+
+// ---- backup: export to a file, import merges entries by id
+const okId=k=>/^[A-Za-z0-9_-]{1,40}$/.test(k)&&k!=='__proto__';
+$('#exp').onclick=()=>give(new File([JSON.stringify({app:'barbell-pr-tracker',v:1,S,L,P})],`pr-tracker-${today()}.json`,{type:'application/json'}));
+$('#impb').onclick=()=>$('#imp').click();
+$('#imp').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!ready)return;
+  let d;try{d=JSON.parse(await f.text())}catch{return toast("That file isn't a tracker backup.")}
+  const li=Object.entries(d?.L||{}).filter(([id,v])=>okId(id)&&typeof v?.name==='string');
+  const pi=Object.entries(d?.P||{}).filter(([k,v])=>okId(k)&&typeof v?.lift==='string'&&+v.w>0&&+v.w<=1500&&(v.u==='kg'||v.u==='lb')&&/^\d{4}-\d\d-\d\d$/.test(v.d));
+  if(!li.length&&!pi.length)return toast('Nothing to import in that file.');
+  const was={L:{...L},P:{...P}};
+  for(const[id,v]of li)put('lift',id,{name:v.name.slice(0,40),t:+v.t||Date.now(),goal:+v.goal?.w>0&&(v.goal.u==='kg'||v.goal.u==='lb')?{w:+v.goal.w,u:v.goal.u}:null});
+  for(const[k,v]of pi)put('pr',k,{lift:v.lift,w:+v.w,u:v.u,d:v.d,t:+v.t||0});
+  prefill();
+  toast(`Imported ${pi.length} entries.`,()=>{for(const[id]of li)was.L[id]?put('lift',id,was.L[id]):del('lift',id);for(const[k]of pi)was.P[k]?put('pr',k,was.P[k]):del('pr',k);prefill()});
+};
+if(SITE&&/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone)$('#a2hs').hidden=false;
+if(SITE&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// self-check: import only accepts plain ids
+console.assert(okId('lmz3k2abcd')&&!okId('__proto__')&&!okId('a/b'),'import id filter');
+
+prefill();render();
+(async()=>{
+  const c=window.claude;
+  const[db,user]=c?.use?await Promise.all([c.use('db'),c.use('user')]).catch(()=>[null,null]):[null,null];
+  const uid=db&&user?await user.id().catch(()=>null):null;
+  if(uid)return remote(db,uid);
+  local('Saved in this browser only. Export a backup before you switch phones.');ready=true;prefill();render();
+})();
+}
+</script>
+</body>
+</html>
