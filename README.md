@@ -18,7 +18,11 @@ Post the result to your Instagram story in one tap.
 - **2D or 3D**: a drawn view by default, or a real-time 3D scene you can turn with a sideways drag (the 3D library
   loads only when you pick it).
 - **Plate stand**: set a goal and the stand holds the plates you still have to add.
-- **PR celebration**: a new PR slides the plates on one by one with a "New PR" banner.
+- **PR moment**: log a new PR and a gym-rat mascot squats, pulls or presses it (matching the lift), the PR bell
+  rings, the screen shakes, "NEW PR" slams in, mini plates fly as confetti, then the rat turns and hits a
+  double-biceps flex (+1000 aura). About 5 seconds; tap or Escape to skip, Undo stays on top. Sound follows the
+  iPhone silent switch and has its own on/off; reduced-motion settings get a still version. The story image
+  carries the flexing rat too.
 - **Progress chart**: each lift's PR over time, every entry, and your goal line. Hover or use the arrow keys for details.
 - **History**: every entry with the change since the last one and PRs marked. Everything can be undone.
 - **Share story**: a 1080×1920 image of your PR for Instagram, through your phone's share menu.
