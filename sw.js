@@ -2,7 +2,7 @@
 // The page itself: network first, so a new version shows on the first open; the cached copy when offline or after 3 s.
 // Everything else (icons, fonts, the 3D module and three.js, Firebase library files): answer from cache at once, refresh it in the background.
 // Never Firestore or sign-in traffic: only the origins below are touched.
-const C = 'pr-bar-v7';
+const C = 'pr-bar-v8';
 const CACHEABLE = [self.location.origin, 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://www.gstatic.com', 'https://cdn.jsdelivr.net'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'scene3d.js', 'manifest.webmanifest', 'icon-192.png'])));

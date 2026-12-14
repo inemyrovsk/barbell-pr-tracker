@@ -70,7 +70,7 @@ button:disabled{opacity:.45;cursor:default}
 @media(max-width:600px){#stand{max-height:160px}}
 .c3d{display:block;width:100%;aspect-ratio:16/10;cursor:grab;-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 88%,transparent),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 8%,#000 88%,transparent),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-composite:intersect}.c3d:active{cursor:grabbing}
 @media(max-width:600px){.c3d{aspect-ratio:4/3}}
-.stage.d3 .scw{flex-basis:100%}.stage.d3 #scene,.stage.d3 #stand{display:none}.stage.d3 .standw{max-width:none;flex-basis:100%}
+.stage:not(.d3) .c3d{display:none}.stage.d3 .scw{flex-basis:100%}.stage.d3 #scene,.stage.d3 #stand{display:none}.stage.d3 .standw{max-width:none;flex-basis:100%}
 #cap{justify-content:center;font-size:15px;color:#c9cdd2;min-height:28px}
 /* plates slide on one by one with a little spring */
 .new{animation:slide .55s cubic-bezier(.3,1.35,.5,1) both;animation-delay:calc(var(--i)*110ms)}
@@ -131,6 +131,7 @@ dialog p{margin:6px 0}
     <h1>Barbell PR tracker</h1>
     <div class="row">
       <div class="seg" id="unit" role="group" aria-label="Units"><button type="button" data-u="kg">kg</button><button type="button" data-u="lb">lb</button></div>
+      <div class="seg" id="view" role="group" aria-label="View"><button type="button" data-v="2d">2D</button><button type="button" data-v="3d">3D</button></div>
       <div class="seg" id="plates" role="group" aria-label="Plate style"><button type="button" data-p="iron">Iron</button><button type="button" data-p="bumper">Bumper</button></div>
       <button class="ghost dk" id="acct" type="button" hidden>Sign in</button>
     </div>
@@ -207,7 +208,7 @@ const LIGHT=['#f5c518','#f1f1ee','#c3c8ce'];
 const DEF=[['bench','Bench press'],['squat','Squat'],['deadlift','Deadlift'],['ohp','Overhead press']];
 // Firebase web config from the Firebase console. Empty = on-device only. Not a secret: firestore.rules limits access.
 const FB={apiKey:'AIzaSyA55FWPfk4g0q8kaeeGEJ_lH7LOQvuOFx4',authDomain:'barbell-c81ef.firebaseapp.com',projectId:'barbell-c81ef',appId:'1:247042701392:web:5cf39fd8e4246c91783955'};
-let v3=null,S={unit:'kg',plates:'iron'},L={},P={},cur='bench',ready=false,put=()=>{},del=()=>{},last={},tt,undo,art={},pt,stop=null,who=null,boomT,hov=-1,pts=[];
+let v3=null,loading3d=false,S={unit:'kg',plates:'iron',view:'2d'},L={},P={},cur='bench',ready=false,put=()=>{},del=()=>{},last={},tt,undo,art={},pt,stop=null,who=null,boomT,hov=-1,pts=[];
 // the site's own address, printed on story images; empty when opened from a file
 const SITE=/^https?:$/.test(location.protocol)?(location.host+location.pathname.replace(/index\.html$/,'')).replace(/\/$/,''):'';
 
@@ -380,6 +381,9 @@ function render(){
   const g=l.goal&&+l.goal.w>0?cv(+l.goal.w,l.goal.u):null;
   for(const x of document.querySelectorAll('[data-u]'))x.setAttribute('aria-pressed',x.dataset.u===u);
   for(const x of document.querySelectorAll('[data-p]'))x.setAttribute('aria-pressed',x.dataset.p===S.plates);
+  for(const x of document.querySelectorAll('[data-v]'))x.setAttribute('aria-pressed',x.dataset.v===S.view);
+  if(S.view==='3d'&&!v3)load3d();
+  const d3=S.view==='3d'&&!!v3;$('.stage').classList.toggle('d3',d3);
   $('#wu').textContent=$('#gu').textContent=u;
   $('#save').disabled=$('#gset').disabled=!ready;
   $('#rml').hidden=isDef(cur);
@@ -397,15 +401,15 @@ function render(){
   $('#side').innerHTML=!b?'':ld.under?`<span class="lab">Lighter than the empty ${BAR[u]} ${u} bar</span>`:`<span class="lab">Per side</span> ${chips(ld.out)||'<span class="lab">empty bar</span>'}${ld.rest?` <span class="lab">+${fmt(ld.rest)} ${u} won't load with standard plates</span>`:''}`;
 
   // redraw the bar only when its plates change, so a late save echo doesn't cut the slide-in
-  const key=cur+u+S.plates,sig=key+'|'+ws(ld.out)+'|'+(b?b.v:'')+'|'+l.name,nd=g==null?[]:need(load(g,u).out,ld.out);
+  const key=cur+u+S.plates+d3,sig=key+'|'+ws(ld.out)+'|'+(b?b.v:'')+'|'+l.name,nd=g==null?[]:need(load(g,u).out,ld.out);
   let i0=1/0;
   if(sig!==last.sig){
     const prev=last.key===key?last.pl:[];
     i0=ld.out.findIndex((p,i)=>p[0]!==prev[i]);if(i0<0)i0=1/0;
-    if(!v3)$('#scene').innerHTML=DEFS+scene(ld.out,i0,rigFor(l.name));
+    if(!d3)$('#scene').innerHTML=DEFS+scene(ld.out,i0,rigFor(l.name));
     last={key,sig,pl:ld.out.map(p=>p[0])};
   }
-  if(v3)v3.update({plates:ld.out,need:nd,style:S.plates,unit:u,rig:rigFor(l.name),i0});
+  if(d3)v3.update({plates:ld.out,need:nd,style:S.plates,unit:u,rig:rigFor(l.name),i0});
   else $('#stand').innerHTML=stand(nd);
   $('#cap').innerHTML=g==null?'Set a goal and the stand holds the plates you add next.':b&&b.v>=g?'Goal reached. Set the next one.':nd.length?`<span class="lab">Next per side</span> ${chips(nd)}`:'Your goal needs plates smaller than the set.';
 
@@ -430,7 +434,7 @@ function boom(){const s=$('.scw');s.classList.remove('cele');void s.offsetWidth;
 const mem=(k,id,v)=>{if(k==='set'){if(v)S=v}else{const t=k==='lift'?L:P;if(v)t[id]=v;else delete t[id]}};
 const readLocal=()=>{try{return JSON.parse(localStorage.getItem('pr-tracker'))||{}}catch{return{}}};
 function local(note){
-  const d=readLocal();L=d.L||{};P=d.P||{};S={unit:d.S?.unit==='lb'?'lb':'kg',plates:d.S?.plates==='bumper'?'bumper':'iron'};
+  const d=readLocal();L=d.L||{};P=d.P||{};S={unit:d.S?.unit==='lb'?'lb':'kg',plates:d.S?.plates==='bumper'?'bumper':'iron',view:d.S?.view==='3d'?'3d':'2d'};
   const save=()=>{try{localStorage.setItem('pr-tracker',JSON.stringify({L,P,S}))}catch{status('This browser blocks storage: entries last until you close the page.')}};
   put=(k,id,v)=>{mem(k,id,v);save();render()};
   del=(k,id)=>{mem(k,id,null);save();render()};
@@ -443,7 +447,7 @@ function remote(db,lp,pp,note,onFirst){
   del=(k,id)=>{mem(k,id,null);render();db.doc(path(k,id)).delete().catch(fail)};
   let got=0;const tm=setTimeout(()=>status('Still loading your lifts…'),10000);
   const arrive=bit=>{const first=got!==3;got|=bit;if(got===3&&first){clearTimeout(tm);ready=true;status(note);prefill();onFirst?.()}render()};
-  const u1=db.collection(lp).onSnapshot(qs=>{L={};for(const d of qs.docs){const v=d.data();if(d.id==='_settings'){S={unit:v.unit==='lb'?'lb':'kg',plates:v.plates==='bumper'?'bumper':'iron'}}else if(typeof v.name==='string')L[d.id]=v}arrive(1)},fail);
+  const u1=db.collection(lp).onSnapshot(qs=>{L={};for(const d of qs.docs){const v=d.data();if(d.id==='_settings'){S={unit:v.unit==='lb'?'lb':'kg',plates:v.plates==='bumper'?'bumper':'iron',view:v.view==='3d'?'3d':'2d'}}else if(typeof v.name==='string')L[d.id]=v}arrive(1)},fail);
   const u2=db.collection(pp).onSnapshot(qs=>{P={};for(const d of qs.docs){const v=d.data();if(typeof v.lift==='string'&&+v.w>0&&(v.u==='kg'||v.u==='lb'))P[d.id]=v}arrive(2)},fail);
   return()=>{clearTimeout(tm);u1?.();u2?.()};
 }
@@ -492,6 +496,7 @@ $('#addx').onclick=()=>{$('#addf').hidden=true;$('#nl').value=''};
 $('#addf').onsubmit=e=>{e.preventDefault();const name=$('#nl').value.trim().slice(0,40);if(!name||!ready)return;
   const id='c'+Date.now().toString(36);put('lift',id,{name,t:Date.now(),goal:null});cur=id;$('#addf').hidden=true;$('#nl').value='';prefill();render()};
 $('#unit').onclick=e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(!u||u===S.unit)return;put('set','_settings',{...S,unit:u});prefill();render()};
+$('#view').onclick=e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(!v||v===S.view)return;put('set','_settings',{...S,view:v});render()};
 $('#plates').onclick=e=>{const v=e.target.closest('[data-p]')?.dataset.p;if(!v||v===S.plates)return;put('set','_settings',{...S,plates:v});render()};
 $('#steps').onclick=e=>{const s=e.target.closest('[data-s]');if(!s)return;const w=Math.max(0,(+$('#w').value||0)+(+s.dataset.s));$('#w').value=fmt(w)};
 $('#logf').onsubmit=e=>{e.preventDefault();if(!ready)return;
@@ -523,7 +528,7 @@ const chartRO=new ResizeObserver(()=>chart());chartRO.observe($('#chartw'));
 function cardData(){
   const u=S.unit,l=lifts().find(x=>x.id===cur),es=ents(cur),b=best(es);if(!b)return null;
   const pb=best(es.slice(0,es.indexOf(b))),g=l.goal&&+l.goal.w>0?cv(+l.goal.w,l.goal.u):null,lastK=es[es.length-1].k;
-  return{u,b,pb,g,name:l.name,isNew:lastK===b.k,pl:load(b.v,u).out,sig:[cur,u,b.k,b.v,pb?.v,g,l.name,lastK].join('|')};
+  return{u,b,pb,g,name:l.name,isNew:lastK===b.k,pl:load(b.v,u).out,sig:[cur,u,b.k,b.v,pb?.v,g,l.name,lastK,S.plates,S.view==='3d'&&!!v3].join('|')};
 }
 const svgImg=(inner,[x,y,w,h])=>{const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w*2}" height="${h*2}">${DEFS}${inner}</svg>`);return img.decode().then(()=>img)};
 const pill=(x,X,Y,W,H,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,r):x.rect(X,Y,W,H);x.fill()};
@@ -532,7 +537,8 @@ async function makeArt(){
   const c=cardData();if(!c)return null;
   const{u,b}=c,F='"Barlow Condensed",Barlow,system-ui,sans-serif',B='Barlow,system-ui,sans-serif';
   await Promise.all(['800','700'].map(w=>document.fonts?.load(`${w} 100px "Barlow Condensed"`))).catch(()=>{});
-  const[sc,lone]=v3?[v3.snapshot('story',1080,420),v3.snapshot('sticker',1200,360)]:await Promise.all([svgImg(scene(c.pl,1/0,rigFor(c.name)),[0,0,900,320]),svgImg(bar(c.pl),[0,30,900,220])]);
+  const d3=S.view==='3d'&&!!v3;
+  const[sc,lone]=d3?[v3.snapshot('story',1080,420),v3.snapshot('sticker',1200,360)]:await Promise.all([svgImg(scene(c.pl,1/0,rigFor(c.name)),[0,0,900,320]),svgImg(bar(c.pl),[0,30,900,220])]);
   // story: text kept between y 250 and 1670, clear of Instagram's own top and bottom bars
   const s=document.createElement('canvas');s.width=1080;s.height=1920;const x=s.getContext('2d');
   x.fillStyle='#141517';x.fillRect(0,0,1080,1920);x.fillStyle='rgba(255,255,255,.045)';
@@ -541,7 +547,7 @@ async function makeArt(){
   x.fillStyle=c.isNew?'#d8232a':'#3a3d42';pill(x,80,290,x.measureText(tag).width+60,84,42);x.fillStyle='#fff';x.fillText(tag,110,350);
   x.font=`800 120px ${F}`;x.fillText(c.name,80,520,920);
   const n=fmt(b.v);x.font=`800 290px ${F}`;x.fillText(n,72,790);const nw=x.measureText(n).width;x.font=`700 110px ${F}`;x.fillText(u,72+nw+24,790);
-  x.drawImage(sc,0,826,1080,v3?420:384);
+  x.drawImage(sc,0,826,1080,d3?420:384);
   let cx=80,cy=1262;x.font=`600 46px ${B}`;x.fillStyle='#a9afb6';x.fillText(c.pl.length?'Per side':'Empty bar',cx,cy+52);cx+=x.measureText('Per side').width+28;
   x.font=`700 52px ${F}`;x.textAlign='center';
   for(const p of c.pl){const t=fmt(p[0]),w=Math.max(84,x.measureText(t).width+40);if(cx+w>1000){cx=80;cy+=96}
@@ -600,12 +606,14 @@ if(SITE&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').c
 local(FB.apiKey?'Saved on this phone only. Sign in to sync and keep a backup.':'Saved on this phone only. Export a backup before you switch phones.');
 prefill();render();
 cloud();
-(async()=>{
+// the 3D view loads only when someone picks it; if it can't run here, go back to 2D and say so
+async function load3d(){
+  if(loading3d)return;loading3d=true;
   try{
     await document.fonts?.load('800 40px "Barlow Condensed"').catch(()=>{});
-    const m=await import('./scene3d.js');v3=m.mount($('.scw'));$('.stage').classList.add('d3');last={};render();
-  }catch(e){v3=null;console.warn('3D view unavailable, staying 2D',e)}
-})();
+    const m=await import('./scene3d.js');v3=m.mount($('.scw'));last={};render();
+  }catch(e){v3=null;loading3d=false;console.warn('3D view unavailable',e);toast("3D isn't available on this device, so it stays 2D.");put('set','_settings',{...S,view:'2d'});render()}
+}
 }
 </script>
 </body>

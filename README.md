@@ -12,9 +12,11 @@ Post the result to your Instagram story in one tap.
 
 - **Lifts**: bench press, squat, deadlift and overhead press, plus any lift you add.
 - **Trophy shelf**: every lift as a mini barbell on one shelf, with your squat + bench + deadlift total.
-- **Loaded bar in 3D**: your PR as a real-time 3D scene you can turn with a sideways drag, on the lift's own setup:
-  a bench with uprights for bench press, a squat rack for squats and presses, the platform for deadlifts. Black iron
-  plates or colour-coded competition bumpers, in kg (20 kg bar) or lb (45 lb bar).
+- **Loaded bar**: your PR on the lift's own setup: a bench with uprights for bench press, a squat rack for squats
+  and presses, the platform for deadlifts. Black iron plates or colour-coded competition bumpers, in kg (20 kg bar)
+  or lb (45 lb bar).
+- **2D or 3D**: a drawn view by default, or a real-time 3D scene you can turn with a sideways drag (the 3D library
+  loads only when you pick it).
 - **Plate stand**: set a goal and the stand holds the plates you still have to add.
 - **PR celebration**: a new PR slides the plates on one by one with a "New PR" banner.
 - **Progress chart**: each lift's PR over time, every entry, and your goal line. Hover or use the arrow keys for details.
