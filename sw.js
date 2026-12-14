@@ -1,6 +1,6 @@
 // Offline support for gyms with no signal: answer from cache at once, refresh the cache in the background.
 // Only the site itself, fonts and the Firebase library files are cached: never Firestore or sign-in traffic.
-const C = 'pr-bar-v3';
+const C = 'pr-bar-v4';
 const CACHEABLE = [self.location.origin, 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://www.gstatic.com'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.webmanifest', 'icon-192.png'])));

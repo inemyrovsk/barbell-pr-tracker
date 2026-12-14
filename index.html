@@ -232,41 +232,58 @@ const th=p=>5+.85*(S.unit==='kg'?p[0]:p[0]/KG);
 const status=t=>$('#st').textContent=t;
 
 // ---- drawing: a 3/4 view from the right, so each plate shows its +x face as an ellipse K as wide as it is tall
-const K=.36,CY=140,F1='Barlow Condensed,Arial Narrow,sans-serif';
-const DEFS=`<defs><linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f5f7"/><stop offset=".45" stop-color="#c3c9cf"/><stop offset="1" stop-color="#6f767e"/></linearGradient><linearGradient id="post" x1="0" x2="1"><stop offset="0" stop-color="#8d949c"/><stop offset=".35" stop-color="#e7eaed"/><stop offset="1" stop-color="#737a82"/></linearGradient><radialGradient id="hub" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c9ced3"/><stop offset="1" stop-color="#737a82"/></radialGradient><linearGradient id="lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".36"/></linearGradient></defs>`;
+const K=.42,CY=140,F1='Barlow Condensed,Arial Narrow,sans-serif',HOLE=7;
+const DEFS=`<defs><linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8fa"/><stop offset=".4" stop-color="#c6ccd2"/><stop offset=".75" stop-color="#8d949c"/><stop offset="1" stop-color="#5f666e"/></linearGradient><linearGradient id="post" x1="0" x2="1"><stop offset="0" stop-color="#8d949c"/><stop offset=".35" stop-color="#e7eaed"/><stop offset="1" stop-color="#737a82"/></linearGradient><radialGradient id="hub" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c9ced3"/><stop offset="1" stop-color="#6b727a"/></radialGradient><linearGradient id="lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient><linearGradient id="bandshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".28" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient><radialGradient id="fsh"><stop offset="0" stop-color="#000" stop-opacity=".8"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><radialGradient id="spot"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="cone" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="padtop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4e55"/><stop offset="1" stop-color="#2b2e33"/></linearGradient><pattern id="knurl" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1" height="2.6" fill="#000" fill-opacity=".3"/></pattern></defs>`;
 const f1=n=>n.toFixed(1);
-// a bumper plate's face, drawn as a circle of radius R around 0,0 (the caller squashes it into perspective)
-function face(p,R){
-  const c=p[1],ink=LIGHT.includes(c)?'#1b1b1b':'#fff';
-  const bolts=[0,1,2,3,4,5].map(i=>`<circle cx="${f1(R*.19*Math.cos(i*Math.PI/3))}" cy="${f1(R*.19*Math.sin(i*Math.PI/3))}" r="${f1(R*.024)}" fill="#5d636b"/>`).join('');
-  return `<circle r="${R}" fill="${c}"/><circle r="${f1(R*.9)}" fill="none" stroke="${mix(c,0,.3)}" stroke-width="${f1(R*.045)}"/><circle r="${f1(R*.58)}" fill="none" stroke="${mix(c,255,.22)}" stroke-width="${f1(R*.022)}"/>`
-   +`<text y="${f1(-R*.7)}" font-size="${f1(R*.24)}" fill="${ink}" text-anchor="middle" dominant-baseline="central" font-family="${F1}" font-weight="800">${fmt(p[0])}</text>`
-   +`<text y="${f1(R*.72)}" font-size="${f1(R*.16)}" fill="${ink}" opacity=".85" text-anchor="middle" dominant-baseline="central" font-family="${F1}" font-weight="700">${S.unit.toUpperCase()}</text>`
-   +`<circle r="${f1(R*.3)}" fill="url(#hub)" stroke="#4a4e54" stroke-width="${f1(R*.015)}"/>${bolts}<circle r="${f1(R*.085)}" fill="#141517"/><circle r="${R}" fill="url(#lit)"/>`;
+// a bumper plate's face, drawn as a circle of radius R around 0,0 (the caller squashes it into perspective).
+// The hole is the bar's own radius, so the sleeve fills it exactly.
+function face(p,R,hole=HOLE){
+  const c=p[1],ink=LIGHT.includes(c)?'#1b1b1b':'#fff',hub=Math.max(R*.3,hole+6),br=(hole+hub)/2;
+  const bolts=[0,1,2,3,4,5].map(i=>`<circle cx="${f1(br*Math.cos(i*Math.PI/3+.5))}" cy="${f1(br*Math.sin(i*Math.PI/3+.5))}" r="${f1(Math.max(.8,R*.02))}" fill="#4d535a"/>`).join('');
+  return `<circle r="${R}" fill="${c}"/><circle r="${f1(R*.965)}" fill="none" stroke="${mix(c,255,.2)}" stroke-width="${f1(R*.03)}"/><circle r="${f1(R*.9)}" fill="none" stroke="${mix(c,0,.32)}" stroke-width="${f1(R*.04)}"/><circle r="${f1(R*.6)}" fill="none" stroke="${mix(c,255,.2)}" stroke-width="${f1(R*.02)}"/>`
+   +`<text y="${f1(-R*.73)}" font-size="${f1(R*.22)}" fill="${ink}" text-anchor="middle" dominant-baseline="central" font-family="${F1}" font-weight="800">${fmt(p[0])}</text>`
+   +`<text y="${f1(R*.74)}" font-size="${f1(R*.15)}" fill="${ink}" opacity=".85" text-anchor="middle" dominant-baseline="central" font-family="${F1}" font-weight="700">${S.unit.toUpperCase()}</text>`
+   +`<circle r="${f1(hub)}" fill="url(#hub)" stroke="#3d4248" stroke-width="${f1(Math.max(.6,R*.012))}"/><circle r="${f1(hub*.84)}" fill="none" stroke="#ffffff66" stroke-width=".6"/>${bolts}<circle r="${hole}" fill="#0b0c0e"/>`
+   +`<circle r="${R}" fill="url(#lit)"/><path d="M${f1(-R*.84)} ${f1(-R*.32)}A${f1(R*.9)} ${f1(R*.9)} 0 0 1 ${f1(-R*.3)} ${f1(-R*.85)}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="${f1(R*.025)}" stroke-linecap="round"/>`;
 }
-// a cylinder along the bar from x0 to x0+t: side band, then the visible face
+// a cylinder along the bar from x0 to x0+t: rubber edge with round shading, a contact shadow at the back, then the face
 function cylX(x0,t,R,band,inner){
-  const rx=f1(R*K),a=f1(x0),b=f1(x0+t);
-  return `<path d="M${a} ${CY-R}H${b}A${rx} ${R} 0 0 1 ${b} ${CY+R}H${a}A${rx} ${R} 0 0 1 ${a} ${CY-R}Z" fill="${band}"/><path d="M${a} ${CY-R+1.5}H${b}" stroke="#ffffff40" stroke-width="2"/><g transform="translate(${b} ${CY}) scale(${K} 1)">${inner}</g>`;
+  const rx=f1(R*K),a=f1(x0),b=f1(x0+t),d=`M${a} ${CY-R}H${b}A${rx} ${R} 0 0 1 ${b} ${CY+R}H${a}A${rx} ${R} 0 0 1 ${a} ${CY-R}Z`;
+  return `<path d="${d}" fill="${band}"/><path d="${d}" fill="url(#bandshade)"/><path d="M${a} ${CY-R}A${rx} ${R} 0 0 0 ${a} ${CY+R}" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="1.5"/><g transform="translate(${b} ${CY}) scale(${K} 1)">${inner}</g>`;
 }
+const rod=(a,b,r)=>`<rect x="${f1(a)}" y="${CY-r}" width="${f1(b-a)}" height="${2*r}" fill="url(#steel)"/>`;
 function bar(pl,i0=1/0){
-  const k=Math.min(1,182/(pl.reduce((s,p)=>s+th(p)+3,0)||1)),Lp=[],Rp=[];let lx=204,rx=700;
-  pl.forEach((p,i)=>{const t=th(p)*k;lx-=t;Lp.push([p,lx,t,i]);lx-=3*k;Rp.push([p,rx,t,i]);rx+=t+3*k});
-  const plate=([p,x,t,i],dx)=>`<g${i>=i0?` class="new" style="--i:${i-i0};--dx:${dx}px"`:''}>${cylX(x,t,100*p[2],mix(p[1],0,.42),face(p,100*p[2]))}</g>`;
-  const rod=(a,b,r)=>`<rect x="${f1(a)}" y="${CY-r}" width="${f1(b-a)}" height="${2*r}" fill="url(#steel)"/>`;
-  const collar=x=>cylX(x,10,15,'#3d4146','<circle r="15" fill="url(#hub)"/>');
-  // far side first, near side last: left sleeve, left plates outermost first, shaft, right plates, sleeve tip
-  return rod(14,214,7)+Lp.slice().reverse().map(q=>plate(q,-80)).join('')+collar(204)+rod(214,690,4.5)+collar(690)
-   +rod(700,886,7)+Rp.map(q=>plate(q,80)).join('')+rod(Math.min(rx,886),886,7)+`<g transform="translate(886 ${CY}) scale(${K} 1)"><circle r="7" fill="#e3e7eb"/></g>`;
+  const G=.8,k=Math.min(1,168/(pl.reduce((s,p)=>s+th(p)+G,0)+(pl.length?8:0)||1)),Lp=[],Rp=[];let lx=204,rx=700;
+  pl.forEach((p,i)=>{const t=th(p)*k;lx-=t;Lp.push([p,lx,t,i]);lx-=G;Rp.push([p,rx,t,i]);rx+=t+G});
+  const outR=rx-G,has=pl.length>0;
+  const plate=([p,x,t,i],dx)=>`<g${i>=i0?` class="new" style="--i:${i-i0};--dx:${dx}px"`:''}>${cylX(x,t,100*p[2],mix(p[1],0,.4),face(p,100*p[2]))}</g>`;
+  const collar=x=>cylX(x,10,15,'#3d4146',`<circle r="15" fill="url(#hub)"/><circle r="5" fill="#0b0c0e"/>`);
+  // lock-jaw collar clamping the outer plate; its hole is the sleeve's, so the sleeve runs straight out of it
+  const clip=x=>cylX(x,8,18,'#18191c',`<circle r="18" fill="#26282c"/><circle r="13.5" fill="none" stroke="#d8232a" stroke-width="2.5"/><circle r="${HOLE}" fill="#0b0c0e"/><circle r="18" fill="url(#lit)"/>`);
+  const knurl=(a,b)=>`<rect x="${a}" y="${CY-5}" width="${b-a}" height="10" fill="url(#knurl)"/>`;
+  // far side first, near side last: left sleeve, left plates outermost first, shaft, right plates, collar, sleeve tip
+  return rod(14,214,HOLE)+Lp.slice().reverse().map(q=>plate(q,-80)).join('')+collar(204)+rod(214,690,5)+knurl(300,420)+knurl(480,600)+collar(690)
+   +rod(700,886,HOLE)+Rp.map(q=>plate(q,80)).join('')+(has?clip(outR):'')+rod(has?outR+8:700,886,HOLE)
+   +`<g transform="translate(886 ${CY}) scale(${K} 1)"><circle r="${HOLE}" fill="#e3e7eb"/><circle r="4.5" fill="none" stroke="#9aa1a9" stroke-width="1"/></g>`;
 }
-const post=x=>`<rect x="${x}" y="70" width="14" height="222" fill="url(#post)"/><rect x="${x+14}" y="74" width="6" height="218" fill="#43484f"/><rect x="${x-10}" y="${CY+4}" width="30" height="9" rx="2" fill="#2f3337"/><rect x="${x-26}" y="288" width="72" height="9" rx="3" fill="#575d64"/>`;
-const RACK=`<ellipse cx="450" cy="300" rx="430" ry="12" fill="#000" opacity=".55"/>${post(262)}${post(624)}<polygon points="396,226 504,226 548,246 440,246" fill="#41454b"/><polygon points="440,246 548,246 548,262 440,262" fill="#26292d"/><polygon points="396,226 440,246 440,262 396,242" fill="#303338"/><rect x="420" y="243" width="10" height="47" fill="#4a4f56"/><rect x="487" y="262" width="12" height="30" fill="#575d64"/><rect x="456" y="290" width="74" height="8" rx="2" fill="#575d64"/>`;
+const post=x=>`<rect x="${x}" y="70" width="14" height="222" fill="url(#post)"/><rect x="${x+14}" y="74" width="6" height="218" fill="#43484f"/>${Array.from({length:17},(_,i)=>84+i*12).filter(y=>Math.abs(y-CY)>10).map(y=>`<circle cx="${x+7}" cy="${y}" r="1.7" fill="#1b1d20"/>`).join('')}<rect x="${x-10}" y="${CY+5}" width="34" height="9" rx="2" fill="#2f3337"/><rect x="${x-28}" y="286" width="76" height="6" rx="2" fill="#6b7178"/><rect x="${x-28}" y="292" width="76" height="5" rx="1" fill="#3d4146"/>`;
+// J-hook front lip, drawn over the bar so it sits in the hook
+const lip=x=>`<rect x="${x+4}" y="${CY-6}" width="6" height="20" rx="2" fill="#2f3337"/><rect x="${x+4}" y="${CY-6}" width="6" height="3" rx="1.5" fill="#5d636b"/>`;
+const BENCH=`<polygon points="392,224 508,224 552,244 436,244" fill="url(#padtop)"/><polyline points="392,224 508,224 552,244" fill="none" stroke="#ffffff26" stroke-width="1.2"/><polygon points="436,244 552,244 552,262 436,262" fill="#1e2024"/><line x1="441" y1="253" x2="547" y2="253" stroke="#3d4147" stroke-width="1" stroke-dasharray="3 3"/><polygon points="392,224 436,244 436,262 392,242" fill="#2a2d32"/><rect x="410" y="240" width="9" height="48" fill="url(#post)"/><rect x="489" y="262" width="10" height="28" fill="url(#post)"/><rect x="396" y="286" width="40" height="6" rx="2" fill="#4a4f56"/><rect x="468" y="289" width="80" height="7" rx="2" fill="#5d636b"/>`;
+// the whole rack: a light cone from above, floor glow, shadows under the plates, posts, bench, bar, hook lips
+function scene(pl,i0){
+  const w=pl.reduce((s,p)=>s+th(p),0);
+  const sh=pl.length?`<ellipse cx="${f1(204-w/2)}" cy="296" rx="${f1(40+w/2)}" ry="8" fill="url(#fsh)"/><ellipse cx="${f1(700+w/2)}" cy="296" rx="${f1(40+w/2)}" ry="8" fill="url(#fsh)"/>`:'';
+  return `<polygon points="390,-70 510,-70 790,300 110,300" fill="url(#cone)"/><ellipse cx="450" cy="298" rx="450" ry="30" fill="url(#spot)"/><ellipse cx="450" cy="300" rx="420" ry="10" fill="#000" opacity=".45"/>${sh}`
+   +post(262)+post(624)+BENCH+bar(pl,i0)+lip(262)+lip(624);
+}
 // plate stand: plates lie flat on a peg, seen from above at a slant
 function stand(pl){
-  const KS=.3,k=Math.min(1,150/(pl.reduce((s,p)=>s+th(p)*1.2+2,0)||1));let y=256,top=256,g='';
+  const KS=.3,k=Math.min(1,150/(pl.reduce((s,p)=>s+th(p)*1.2+1,0)||1));let y=256,top=256,g='';
   for(const p of pl){const t=th(p)*1.2*k,R=78*p[2];y-=t;top=y;
-    g+=`<path d="M${f1(110-R)} ${f1(y)}V${f1(y+t)}A${R} ${f1(R*KS)} 0 0 0 ${f1(110+R)} ${f1(y+t)}V${f1(y)}Z" fill="${mix(p[1],0,.42)}"/><g transform="translate(110 ${f1(y)}) scale(1 ${KS})">${face(p,R)}</g>`;y-=2*k}
-  return `<ellipse cx="110" cy="284" rx="104" ry="12" fill="#000" opacity=".55"/><path d="M30 256V268A80 24 0 0 0 190 268V256Z" fill="#3d4146"/><ellipse cx="110" cy="256" rx="80" ry="24" fill="#5d636b"/><rect x="105" y="54" width="10" height="202" fill="url(#post)"/>${g}<rect x="105" y="54" width="10" height="${f1(Math.max(0,top-54))}" fill="url(#post)"/><ellipse cx="110" cy="54" rx="5" ry="1.6" fill="#eef1f4"/>`;
+    const d=`M${f1(110-R)} ${f1(y)}V${f1(y+t)}A${R} ${f1(R*KS)} 0 0 0 ${f1(110+R)} ${f1(y+t)}V${f1(y)}Z`;
+    g+=`<path d="${d}" fill="${mix(p[1],0,.4)}"/><path d="${d}" fill="url(#bandshade)"/><g transform="translate(110 ${f1(y)}) scale(1 ${KS})">${face(p,R,6)}</g>`;y-=k}
+  return `<ellipse cx="110" cy="282" rx="110" ry="16" fill="url(#fsh)"/><path d="M30 256V268A80 24 0 0 0 190 268V256Z" fill="#3d4146"/><ellipse cx="110" cy="256" rx="80" ry="24" fill="#5d636b"/><ellipse cx="110" cy="256" rx="80" ry="24" fill="url(#lit)"/><rect x="105" y="54" width="10" height="202" fill="url(#post)"/>${g}<rect x="105" y="54" width="10" height="${f1(Math.max(0,top-54))}" fill="url(#post)"/><ellipse cx="110" cy="54" rx="5" ry="1.6" fill="#eef1f4"/>`;
 }
 
 // ---- progress chart: best-so-far as a step line, every entry as a dot, goal as a dashed reference line
@@ -338,7 +355,7 @@ function render(){
   if(sig!==last.sig){
     const prev=last.key===key?last.pl:[];
     let i0=ld.out.findIndex((p,i)=>p[0]!==prev[i]);if(i0<0)i0=1/0;
-    $('#scene').innerHTML=DEFS+RACK+bar(ld.out,i0);
+    $('#scene').innerHTML=DEFS+scene(ld.out,i0);
     last={key,sig,pl:ld.out.map(p=>p[0])};
   }
   const nd=g==null?[]:need(load(g,u).out,ld.out);
@@ -467,7 +484,7 @@ async function makeArt(){
   const c=cardData();if(!c)return null;
   const{u,b}=c,F='"Barlow Condensed",Barlow,system-ui,sans-serif',B='Barlow,system-ui,sans-serif';
   await Promise.all(['800','700'].map(w=>document.fonts?.load(`${w} 100px "Barlow Condensed"`))).catch(()=>{});
-  const[scene,lone]=await Promise.all([svgImg(RACK+bar(c.pl),[0,0,900,320]),svgImg(bar(c.pl),[0,30,900,220])]);
+  const[sc,lone]=await Promise.all([svgImg(scene(c.pl),[0,0,900,320]),svgImg(bar(c.pl),[0,30,900,220])]);
   // story: text kept between y 250 and 1670, clear of Instagram's own top and bottom bars
   const s=document.createElement('canvas');s.width=1080;s.height=1920;const x=s.getContext('2d');
   x.fillStyle='#141517';x.fillRect(0,0,1080,1920);x.fillStyle='rgba(255,255,255,.045)';
@@ -476,7 +493,7 @@ async function makeArt(){
   x.fillStyle=c.isNew?'#d8232a':'#3a3d42';pill(x,80,290,x.measureText(tag).width+60,84,42);x.fillStyle='#fff';x.fillText(tag,110,350);
   x.font=`800 120px ${F}`;x.fillText(c.name,80,520,920);
   const n=fmt(b.v);x.font=`800 290px ${F}`;x.fillText(n,72,790);const nw=x.measureText(n).width;x.font=`700 110px ${F}`;x.fillText(u,72+nw+24,790);
-  x.drawImage(scene,0,830,1080,384);
+  x.drawImage(sc,0,830,1080,384);
   let cx=80,cy=1262;x.font=`600 46px ${B}`;x.fillStyle='#a9afb6';x.fillText(c.pl.length?'Per side':'Empty bar',cx,cy+52);cx+=x.measureText('Per side').width+28;
   x.font=`700 52px ${F}`;x.textAlign='center';
   for(const p of c.pl){const t=fmt(p[0]),w=Math.max(84,x.measureText(t).width+40);if(cx+w>1000){cx=80;cy+=96}
