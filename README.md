@@ -6,15 +6,15 @@ Post the result to your Instagram story in one tap.
 
 **Open it:** https://inemyrovsk.github.io/barbell-pr-tracker/
 
-<img src="screenshots/phone.png" width="300" alt="Bench press at 102.5 kg: black iron plates on a bench with uprights, plate stand"> <img src="screenshots/story.png" width="300" alt="Instagram story image: New PR, bench press 102.5 kg">
+<img src="screenshots/phone.png" width="300" alt="Bench press at 102.5 kg: a 3D barbell with black iron plates on bench uprights over a lifting platform"> <img src="screenshots/story.png" width="300" alt="Instagram story image: New PR, bench press 102.5 kg">
 
 ## What it does
 
 - **Lifts**: bench press, squat, deadlift and overhead press, plus any lift you add.
 - **Trophy shelf**: every lift as a mini barbell on one shelf, with your squat + bench + deadlift total.
-- **Loaded bar**: your PR in 3D plates per side, on the lift's own setup: a bench with uprights for bench press,
-  a squat rack for squats and presses, the platform for deadlifts. Black iron plates or colour-coded competition
-  bumpers, in kg (20 kg bar) or lb (45 lb bar).
+- **Loaded bar in 3D**: your PR as a real-time 3D scene you can turn with a sideways drag, on the lift's own setup:
+  a bench with uprights for bench press, a squat rack for squats and presses, the platform for deadlifts. Black iron
+  plates or colour-coded competition bumpers, in kg (20 kg bar) or lb (45 lb bar).
 - **Plate stand**: set a goal and the stand holds the plates you still have to add.
 - **PR celebration**: a new PR slides the plates on one by one with a "New PR" banner.
 - **Progress chart**: each lift's PR over time, every entry, and your goal line. Hover or use the arrow keys for details.
@@ -38,8 +38,9 @@ moves anything logged there while signed out into your account. Each account can
 
 ## Development
 
-One static page, no build step: `index.html`, `sw.js` (offline cache), `manifest.webmanifest`, the icons
-and `firestore.rules`. Serve the folder with any static server, for example `python3 -m http.server`.
+No build step: `index.html` (the app, plus a 2D drawing used when WebGL is unavailable), `scene3d.js` (the 3D
+scene; three.js 0.160.0 loads from jsdelivr through the import map), `sw.js` (offline cache),
+`manifest.webmanifest`, the icons and `firestore.rules`. Serve the folder with any static server, for example `python3 -m http.server`.
 After changing `index.html`, bump the cache name in `sw.js` so installed copies pick up the new version.
 
 ### Firebase setup (once)

@@ -1,11 +1,11 @@
 // Offline support for gyms with no signal.
 // The page itself: network first, so a new version shows on the first open; the cached copy when offline or after 3 s.
-// Everything else (icons, fonts, Firebase library files): answer from cache at once, refresh it in the background.
+// Everything else (icons, fonts, the 3D module and three.js, Firebase library files): answer from cache at once, refresh it in the background.
 // Never Firestore or sign-in traffic: only the origins below are touched.
-const C = 'pr-bar-v6';
-const CACHEABLE = [self.location.origin, 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://www.gstatic.com'];
+const C = 'pr-bar-v7';
+const CACHEABLE = [self.location.origin, 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://www.gstatic.com', 'https://cdn.jsdelivr.net'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.webmanifest', 'icon-192.png'])));
+  e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'scene3d.js', 'manifest.webmanifest', 'icon-192.png'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => e.waitUntil(
