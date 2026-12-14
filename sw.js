@@ -1,6 +1,8 @@
-// Offline support for gyms with no signal: answer from cache at once, refresh the cache in the background.
-// Only the site itself, fonts and the Firebase library files are cached: never Firestore or sign-in traffic.
-const C = 'pr-bar-v4';
+// Offline support for gyms with no signal.
+// The page itself: network first, so a new version shows on the first open; the cached copy when offline or after 3 s.
+// Everything else (icons, fonts, Firebase library files): answer from cache at once, refresh it in the background.
+// Never Firestore or sign-in traffic: only the origins below are touched.
+const C = 'pr-bar-v5';
 const CACHEABLE = [self.location.origin, 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://www.gstatic.com'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.webmanifest', 'icon-192.png'])));
@@ -12,6 +14,13 @@ self.addEventListener('activate', e => e.waitUntil(
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || !CACHEABLE.includes(url.origin)) return;
+  if (e.request.mode === 'navigate') {
+    const slow = new Promise((_, no) => setTimeout(no, 3000));
+    e.respondWith(Promise.race([fetch(e.request), slow])
+      .then(r => { if (r.ok) { const copy = r.clone(); caches.open(C).then(c => c.put(e.request, copy)); } return r; })
+      .catch(() => caches.match(e.request).then(hit => hit || caches.match('./'))));
+    return;
+  }
   e.respondWith(caches.open(C).then(async c => {
     const hit = await c.match(e.request);
     const net = fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; });

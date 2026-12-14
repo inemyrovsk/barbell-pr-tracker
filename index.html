@@ -127,6 +127,7 @@ dialog p{margin:6px 0}
     <h1>Barbell PR tracker</h1>
     <div class="row">
       <div class="seg" id="unit" role="group" aria-label="Units"><button type="button" data-u="kg">kg</button><button type="button" data-u="lb">lb</button></div>
+      <div class="seg" id="plates" role="group" aria-label="Plate style"><button type="button" data-p="iron">Iron</button><button type="button" data-p="bumper">Bumper</button></div>
       <button class="ghost dk" id="acct" type="button" hidden>Sign in</button>
     </div>
   </div>
@@ -195,14 +196,14 @@ dialog p{margin:6px 0}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const BAR={kg:20,lb:45},KG=2.20462,STEP={kg:[-2.5,2.5,5,10],lb:[-5,5,10,20]},DAY=864e5;
-// [weight, colour, diameter as share of a full bumper]; competition colours
-const PL={kg:[[25,'#d8232a',1],[20,'#1f5fd6',1],[15,'#f5c518',1],[10,'#1e9e57',1],[5,'#f1f1ee',.66],[2.5,'#d8232a',.5],[1.25,'#c3c8ce',.42]],
-lb:[[45,'#1f5fd6',1],[35,'#f5c518',1],[25,'#1e9e57',1],[10,'#f1f1ee',.66],[5,'#d8232a',.5],[2.5,'#c3c8ce',.42]]};
+// [weight, competition colour, bumper diameter, iron diameter] as shares of a full-size plate
+const PL={kg:[[25,'#d8232a',1,1],[20,'#1f5fd6',1,.97],[15,'#f5c518',1,.86],[10,'#1e9e57',1,.72],[5,'#f1f1ee',.66,.52],[2.5,'#d8232a',.5,.42],[1.25,'#c3c8ce',.42,.35]],
+lb:[[45,'#1f5fd6',1,1],[35,'#f5c518',1,.82],[25,'#1e9e57',1,.66],[10,'#f1f1ee',.66,.5],[5,'#d8232a',.5,.42],[2.5,'#c3c8ce',.42,.35]]};
 const LIGHT=['#f5c518','#f1f1ee','#c3c8ce'];
 const DEF=[['bench','Bench press'],['squat','Squat'],['deadlift','Deadlift'],['ohp','Overhead press']];
 // Firebase web config from the Firebase console. Empty = on-device only. Not a secret: firestore.rules limits access.
 const FB={apiKey:'AIzaSyA55FWPfk4g0q8kaeeGEJ_lH7LOQvuOFx4',authDomain:'barbell-c81ef.firebaseapp.com',projectId:'barbell-c81ef',appId:'1:247042701392:web:5cf39fd8e4246c91783955'};
-let S={unit:'kg'},L={},P={},cur='bench',ready=false,put=()=>{},del=()=>{},last={},tt,undo,art={},pt,stop=null,who=null,boomT,hov=-1,pts=[];
+let S={unit:'kg',plates:'iron'},L={},P={},cur='bench',ready=false,put=()=>{},del=()=>{},last={},tt,undo,art={},pt,stop=null,who=null,boomT,hov=-1,pts=[];
 // the site's own address, printed on story images; empty when opened from a file
 const SITE=/^https?:$/.test(location.protocol)?(location.host+location.pathname.replace(/index\.html$/,'')).replace(/\/$/,''):'';
 
@@ -227,26 +228,39 @@ const isDef=id=>DEF.some(d=>d[0]===id);
 const lifts=()=>[...DEF.map(([id,name])=>({id,name,...L[id]})),...Object.entries(L).filter(([id])=>!isDef(id)).map(([id,v])=>({...v,id})).sort((a,b)=>(a.t||0)-(b.t||0))];
 const ents=id=>Object.entries(P).filter(([,e])=>e.lift===id).map(([k,e])=>({...e,k,v:cv(+e.w,e.u)})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.t||0)-(b.t||0));
 const best=es=>es.reduce((m,e)=>!m||e.v>m.v?e:m,null);
-const chips=pl=>pl.map(p=>`<span class="chip" style="background:${p[1]};color:${LIGHT.includes(p[1])?'#111':'#fff'}">${fmt(p[0])}</span>`).join('');
-const th=p=>5+.85*(S.unit==='kg'?p[0]:p[0]/KG);
+const chipBg=p=>S.plates==='bumper'?p[1]:'#2a2c30',chipInk=p=>S.plates==='bumper'&&LIGHT.includes(p[1])?'#111':'#fff';
+const chips=pl=>pl.map(p=>`<span class="chip" style="background:${chipBg(p)};color:${chipInk(p)}">${fmt(p[0])}</span>`).join('');
+// plate thickness in drawing units: iron plates are thinner than rubber bumpers
+const th=p=>{const kg=S.unit==='kg'?p[0]:p[0]/KG;return S.plates==='bumper'?5+.85*kg:3.2+.62*kg};
 const status=t=>$('#st').textContent=t;
 
 // ---- drawing: a 3/4 view from the right, so each plate shows its +x face as an ellipse K as wide as it is tall
 const K=.42,CY=140,F1='Barlow Condensed,Arial Narrow,sans-serif',HOLE=7;
-const DEFS=`<defs><linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8fa"/><stop offset=".4" stop-color="#c6ccd2"/><stop offset=".75" stop-color="#8d949c"/><stop offset="1" stop-color="#5f666e"/></linearGradient><linearGradient id="post" x1="0" x2="1"><stop offset="0" stop-color="#8d949c"/><stop offset=".35" stop-color="#e7eaed"/><stop offset="1" stop-color="#737a82"/></linearGradient><radialGradient id="hub" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c9ced3"/><stop offset="1" stop-color="#6b727a"/></radialGradient><linearGradient id="lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient><linearGradient id="bandshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".28" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient><radialGradient id="fsh"><stop offset="0" stop-color="#000" stop-opacity=".8"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><radialGradient id="spot"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="cone" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="padtop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4e55"/><stop offset="1" stop-color="#2b2e33"/></linearGradient><pattern id="knurl" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1" height="2.6" fill="#000" fill-opacity=".3"/></pattern></defs>`;
+const DEFS=`<defs><linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8fa"/><stop offset=".4" stop-color="#c6ccd2"/><stop offset=".75" stop-color="#8d949c"/><stop offset="1" stop-color="#5f666e"/></linearGradient><linearGradient id="post" x1="0" x2="1"><stop offset="0" stop-color="#8d949c"/><stop offset=".35" stop-color="#e7eaed"/><stop offset="1" stop-color="#737a82"/></linearGradient><radialGradient id="hub" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c9ced3"/><stop offset="1" stop-color="#6b727a"/></radialGradient><radialGradient id="iron" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#4b5057"/><stop offset=".45" stop-color="#202226"/><stop offset="1" stop-color="#0b0c0d"/></radialGradient><linearGradient id="lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient><linearGradient id="bandshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".28" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient><radialGradient id="fsh"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><radialGradient id="spot"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b99b6c"/><stop offset="1" stop-color="#e3cfa4"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient><pattern id="knurl" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1" height="2.6" fill="#000" fill-opacity=".3"/></pattern><filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter></defs>`;
 const f1=n=>n.toFixed(1);
-// a bumper plate's face, drawn as a circle of radius R around 0,0 (the caller squashes it into perspective).
+const iron=()=>S.plates!=='bumper';
+const diam=p=>iron()?p[3]:p[2];
+const hubBolts=(R,hole,hub)=>{const br=(hole+hub)/2;return `<circle r="${f1(hub)}" fill="url(#hub)" stroke="#3d4248" stroke-width="${f1(Math.max(.6,R*.012))}"/><circle r="${f1(hub*.84)}" fill="none" stroke="#ffffff66" stroke-width=".6"/>`+[0,1,2,3,4,5].map(i=>`<circle cx="${f1(br*Math.cos(i*Math.PI/3+.5))}" cy="${f1(br*Math.sin(i*Math.PI/3+.5))}" r="${f1(Math.max(.8,R*.02))}" fill="#4d535a"/>`).join('')+`<circle r="${hole}" fill="#0b0c0e"/>`};
+const gleam=R=>`<path d="M${f1(-R*.84)} ${f1(-R*.32)}A${f1(R*.9)} ${f1(R*.9)} 0 0 1 ${f1(-R*.3)} ${f1(-R*.85)}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="${f1(R*.025)}" stroke-linecap="round"/>`;
+// a plate's face, drawn as a circle of radius R around 0,0 (the caller squashes it into perspective).
 // The hole is the bar's own radius, so the sleeve fills it exactly.
 function face(p,R,hole=HOLE){
-  const c=p[1],ink=LIGHT.includes(c)?'#1b1b1b':'#fff',hub=Math.max(R*.3,hole+6),br=(hole+hub)/2;
-  const bolts=[0,1,2,3,4,5].map(i=>`<circle cx="${f1(br*Math.cos(i*Math.PI/3+.5))}" cy="${f1(br*Math.sin(i*Math.PI/3+.5))}" r="${f1(Math.max(.8,R*.02))}" fill="#4d535a"/>`).join('');
+  if(iron()){
+    // cast-iron plate: raised rim, lettering painted round the ring, recessed centre, chrome insert
+    const id=Math.round(R*10),a=R*.69,b=R*.84,fs=f1(R*.135),txt=`font-size="${fs}" fill="#eef0f2" font-family="${F1}" font-weight="800" letter-spacing="${f1(R*.025)}"`;
+    return `<circle r="${R}" fill="url(#iron)"/><circle r="${f1(R*.955)}" fill="none" stroke="#3e4248" stroke-width="${f1(R*.05)}"/><circle r="${f1(R*.6)}" fill="#151618" stroke="#33373c" stroke-width="${f1(R*.03)}"/>`
+     +`<path id="ta${id}" d="M${f1(-a)} 0A${f1(a)} ${f1(a)} 0 0 1 ${f1(a)} 0" fill="none"/><path id="tb${id}" d="M${f1(-b)} 0A${f1(b)} ${f1(b)} 0 0 0 ${f1(b)} 0" fill="none"/>`
+     +`<text ${txt}><textPath href="#ta${id}" startOffset="50%" text-anchor="middle">${fmt(p[0])} ${S.unit.toUpperCase()}</textPath></text><text ${txt}><textPath href="#tb${id}" startOffset="50%" text-anchor="middle">PR BAR</textPath></text>`
+     +hubBolts(R,hole,Math.max(R*.24,hole+5))+`<circle r="${R}" fill="url(#lit)"/>`+gleam(R);
+  }
+  const c=p[1],ink=LIGHT.includes(c)?'#1b1b1b':'#fff';
   return `<circle r="${R}" fill="${c}"/><circle r="${f1(R*.965)}" fill="none" stroke="${mix(c,255,.2)}" stroke-width="${f1(R*.03)}"/><circle r="${f1(R*.9)}" fill="none" stroke="${mix(c,0,.32)}" stroke-width="${f1(R*.04)}"/><circle r="${f1(R*.6)}" fill="none" stroke="${mix(c,255,.2)}" stroke-width="${f1(R*.02)}"/>`
    +`<text y="${f1(-R*.73)}" font-size="${f1(R*.22)}" fill="${ink}" text-anchor="middle" dominant-baseline="central" font-family="${F1}" font-weight="800">${fmt(p[0])}</text>`
    +`<text y="${f1(R*.74)}" font-size="${f1(R*.15)}" fill="${ink}" opacity=".85" text-anchor="middle" dominant-baseline="central" font-family="${F1}" font-weight="700">${S.unit.toUpperCase()}</text>`
-   +`<circle r="${f1(hub)}" fill="url(#hub)" stroke="#3d4248" stroke-width="${f1(Math.max(.6,R*.012))}"/><circle r="${f1(hub*.84)}" fill="none" stroke="#ffffff66" stroke-width=".6"/>${bolts}<circle r="${hole}" fill="#0b0c0e"/>`
-   +`<circle r="${R}" fill="url(#lit)"/><path d="M${f1(-R*.84)} ${f1(-R*.32)}A${f1(R*.9)} ${f1(R*.9)} 0 0 1 ${f1(-R*.3)} ${f1(-R*.85)}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="${f1(R*.025)}" stroke-linecap="round"/>`;
+   +hubBolts(R,hole,Math.max(R*.3,hole+6))+`<circle r="${R}" fill="url(#lit)"/>`+gleam(R);
 }
-// a cylinder along the bar from x0 to x0+t: rubber edge with round shading, a contact shadow at the back, then the face
+const edge=p=>iron()?'#1d1f22':mix(p[1],0,.4);
+// a cylinder along the bar from x0 to x0+t: edge with round shading, a contact shadow at the back, then the face
 function cylX(x0,t,R,band,inner){
   const rx=f1(R*K),a=f1(x0),b=f1(x0+t),d=`M${a} ${CY-R}H${b}A${rx} ${R} 0 0 1 ${b} ${CY+R}H${a}A${rx} ${R} 0 0 1 ${a} ${CY-R}Z`;
   return `<path d="${d}" fill="${band}"/><path d="${d}" fill="url(#bandshade)"/><path d="M${a} ${CY-R}A${rx} ${R} 0 0 0 ${a} ${CY+R}" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="1.5"/><g transform="translate(${b} ${CY}) scale(${K} 1)">${inner}</g>`;
@@ -255,35 +269,39 @@ const rod=(a,b,r)=>`<rect x="${f1(a)}" y="${CY-r}" width="${f1(b-a)}" height="${
 function bar(pl,i0=1/0){
   const G=.8,k=Math.min(1,168/(pl.reduce((s,p)=>s+th(p)+G,0)+(pl.length?8:0)||1)),Lp=[],Rp=[];let lx=204,rx=700;
   pl.forEach((p,i)=>{const t=th(p)*k;lx-=t;Lp.push([p,lx,t,i]);lx-=G;Rp.push([p,rx,t,i]);rx+=t+G});
-  const outR=rx-G,has=pl.length>0;
-  const plate=([p,x,t,i],dx)=>`<g${i>=i0?` class="new" style="--i:${i-i0};--dx:${dx}px"`:''}>${cylX(x,t,100*p[2],mix(p[1],0,.4),face(p,100*p[2]))}</g>`;
+  const outR=rx-G,has=pl.length>0,ring=iron()?'#5d8bff':'#d8232a',body=iron()?'#1f4fc4':'#18191c';
+  const plate=([p,x,t,i],dx)=>`<g${i>=i0?` class="new" style="--i:${i-i0};--dx:${dx}px"`:''}>${cylX(x,t,100*diam(p),edge(p),face(p,100*diam(p)))}</g>`;
   const collar=x=>cylX(x,10,15,'#3d4146',`<circle r="15" fill="url(#hub)"/><circle r="5" fill="#0b0c0e"/>`);
-  // lock-jaw collar clamping the outer plate; its hole is the sleeve's, so the sleeve runs straight out of it
-  const clip=x=>cylX(x,8,18,'#18191c',`<circle r="18" fill="#26282c"/><circle r="13.5" fill="none" stroke="#d8232a" stroke-width="2.5"/><circle r="${HOLE}" fill="#0b0c0e"/><circle r="18" fill="url(#lit)"/>`);
+  // lock collar clamping the outer plate; its hole is the sleeve's, so the sleeve runs straight out of it
+  const clip=x=>cylX(x,8,18,body,`<circle r="18" fill="${body}"/><circle r="13.5" fill="none" stroke="${ring}" stroke-width="2.5"/><circle r="${HOLE}" fill="#0b0c0e"/><circle r="18" fill="url(#lit)"/>`);
   const knurl=(a,b)=>`<rect x="${a}" y="${CY-5}" width="${b-a}" height="10" fill="url(#knurl)"/>`;
   // far side first, near side last: left sleeve, left plates outermost first, shaft, right plates, collar, sleeve tip
   return rod(14,214,HOLE)+Lp.slice().reverse().map(q=>plate(q,-80)).join('')+collar(204)+rod(214,690,5)+knurl(300,420)+knurl(480,600)+collar(690)
    +rod(700,886,HOLE)+Rp.map(q=>plate(q,80)).join('')+(has?clip(outR):'')+rod(has?outR+8:700,886,HOLE)
    +`<g transform="translate(886 ${CY}) scale(${K} 1)"><circle r="${HOLE}" fill="#e3e7eb"/><circle r="4.5" fill="none" stroke="#9aa1a9" stroke-width="1"/></g>`;
 }
-const post=x=>`<rect x="${x}" y="70" width="14" height="222" fill="url(#post)"/><rect x="${x+14}" y="74" width="6" height="218" fill="#43484f"/>${Array.from({length:17},(_,i)=>84+i*12).filter(y=>Math.abs(y-CY)>10).map(y=>`<circle cx="${x+7}" cy="${y}" r="1.7" fill="#1b1d20"/>`).join('')}<rect x="${x-10}" y="${CY+5}" width="34" height="9" rx="2" fill="#2f3337"/><rect x="${x-28}" y="286" width="76" height="6" rx="2" fill="#6b7178"/><rect x="${x-28}" y="292" width="76" height="5" rx="1" fill="#3d4146"/>`;
-// J-hook front lip, drawn over the bar so it sits in the hook
-const lip=x=>`<rect x="${x+4}" y="${CY-6}" width="6" height="20" rx="2" fill="#2f3337"/><rect x="${x+4}" y="${CY-6}" width="6" height="3" rx="1.5" fill="#5d636b"/>`;
-const BENCH=`<polygon points="392,224 508,224 552,244 436,244" fill="url(#padtop)"/><polyline points="392,224 508,224 552,244" fill="none" stroke="#ffffff26" stroke-width="1.2"/><polygon points="436,244 552,244 552,262 436,262" fill="#1e2024"/><line x1="441" y1="253" x2="547" y2="253" stroke="#3d4147" stroke-width="1" stroke-dasharray="3 3"/><polygon points="392,224 436,244 436,262 392,242" fill="#2a2d32"/><rect x="410" y="240" width="9" height="48" fill="url(#post)"/><rect x="489" y="262" width="10" height="28" fill="url(#post)"/><rect x="396" y="286" width="40" height="6" rx="2" fill="#4a4f56"/><rect x="468" y="289" width="80" height="7" rx="2" fill="#5d636b"/>`;
-// the whole rack: a light cone from above, floor glow, shadows under the plates, posts, bench, bar, hook lips
-function scene(pl,i0){
-  const w=pl.reduce((s,p)=>s+th(p),0);
-  const sh=pl.length?`<ellipse cx="${f1(204-w/2)}" cy="296" rx="${f1(40+w/2)}" ry="8" fill="url(#fsh)"/><ellipse cx="${f1(700+w/2)}" cy="296" rx="${f1(40+w/2)}" ry="8" fill="url(#fsh)"/>`:'';
-  return `<polygon points="390,-70 510,-70 790,300 110,300" fill="url(#cone)"/><ellipse cx="450" cy="298" rx="450" ry="30" fill="url(#spot)"/><ellipse cx="450" cy="300" rx="420" ry="10" fill="#000" opacity=".45"/>${sh}`
-   +post(262)+post(624)+BENCH+bar(pl,i0)+lip(262)+lip(624);
+// display piece: a plywood box top, a clear acrylic block engraved with the lift and PR, a blurred gym behind
+const GYM=`<g filter="url(#soft)" opacity=".85"><rect x="590" y="-40" width="12" height="270" fill="#050506"/><rect x="650" y="-40" width="12" height="270" fill="#050506"/><rect x="590" y="40" width="72" height="8" fill="#050506"/><circle cx="780" cy="196" r="28" fill="#3f8f45" opacity=".35"/><circle cx="120" cy="200" r="20" fill="#000" opacity=".6"/><circle cx="330" cy="30" r="12" fill="#fff" opacity=".08"/><circle cx="560" cy="16" r="16" fill="#fff" opacity=".06"/><circle cx="840" cy="70" r="10" fill="#fff" opacity=".08"/></g>`;
+const BOX=`<polygon points="-40,226 940,226 960,298 -60,298" fill="url(#wood)"/>${[236,247,259,272,286].map((y,i)=>`<path d="M-40 ${y}C200 ${y-3+i} 520 ${y+4} 940 ${y-2}" fill="none" stroke="#8a6a3c" stroke-opacity=".16" stroke-width=".9"/>`).join('')}<ellipse cx="450" cy="262" rx="380" ry="34" fill="url(#spot)"/><rect x="-60" y="298" width="1020" height="22" fill="#d6be8e"/>${[302,306,310,314,318].map(y=>`<line x1="-60" x2="960" y1="${y}" y2="${y}" stroke="#a9874f" stroke-opacity=".55" stroke-width="1"/>`).join('')}<line x1="-60" x2="960" y1="298.5" y2="298.5" stroke="#f4e8cc" stroke-width="1.2"/>`;
+function block(lab){
+  const n=esc(String(lab?.n||'').toUpperCase().slice(0,22)),w=esc(lab?.w||'');
+  return `<ellipse cx="462" cy="256" rx="82" ry="8" fill="url(#fsh)"/><ellipse cx="482" cy="266" rx="54" ry="5" fill="#fff" opacity=".14"/>`
+   +`<polygon points="508,146 526,138 526,244 508,252" fill="#fff" fill-opacity=".07"/><rect x="392" y="146" width="116" height="106" fill="url(#glass)"/><polygon points="392,146 508,146 526,138 410,138" fill="#fff" fill-opacity=".2"/>`
+   +`<path d="M392 252V146H508V252ZM508 146L526 138V244L508 252M392 146L410 138H526" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.1" stroke-linejoin="round"/><line x1="398" y1="150" x2="398" y2="248" stroke="#fff" stroke-opacity=".28" stroke-width="2"/><line x1="503" y1="150" x2="503" y2="248" stroke="#fff" stroke-opacity=".12" stroke-width="1.5"/>`
+   +`<text x="450" y="203" text-anchor="middle" font-size="9" letter-spacing="1.6" fill="#fff" fill-opacity=".62" font-family="${F1}" font-weight="700">${n}</text><text x="450" y="228" text-anchor="middle" font-size="20" fill="#fff" fill-opacity=".72" font-family="${F1}" font-weight="800">${w}</text>`;
 }
-// plate stand: plates lie flat on a peg, seen from above at a slant
+function scene(pl,i0,lab){
+  const w=pl.reduce((s,p)=>s+th(p),0);
+  const sh=pl.length?`<ellipse cx="${f1(204-w/2)}" cy="258" rx="${f1(42+w/2)}" ry="7" fill="url(#fsh)"/><ellipse cx="${f1(700+w/2)}" cy="258" rx="${f1(42+w/2)}" ry="7" fill="url(#fsh)"/>`:'';
+  return GYM+BOX+sh+block(lab)+bar(pl,i0);
+}
+// plate stand: plates lie flat on a peg, seen from above at a slant, on the same plywood
 function stand(pl){
   const KS=.3,k=Math.min(1,150/(pl.reduce((s,p)=>s+th(p)*1.2+1,0)||1));let y=256,top=256,g='';
-  for(const p of pl){const t=th(p)*1.2*k,R=78*p[2];y-=t;top=y;
+  for(const p of pl){const t=th(p)*1.2*k,R=78*diam(p);y-=t;top=y;
     const d=`M${f1(110-R)} ${f1(y)}V${f1(y+t)}A${R} ${f1(R*KS)} 0 0 0 ${f1(110+R)} ${f1(y+t)}V${f1(y)}Z`;
-    g+=`<path d="${d}" fill="${mix(p[1],0,.4)}"/><path d="${d}" fill="url(#bandshade)"/><g transform="translate(110 ${f1(y)}) scale(1 ${KS})">${face(p,R,6)}</g>`;y-=k}
-  return `<ellipse cx="110" cy="282" rx="110" ry="16" fill="url(#fsh)"/><path d="M30 256V268A80 24 0 0 0 190 268V256Z" fill="#3d4146"/><ellipse cx="110" cy="256" rx="80" ry="24" fill="#5d636b"/><ellipse cx="110" cy="256" rx="80" ry="24" fill="url(#lit)"/><rect x="105" y="54" width="10" height="202" fill="url(#post)"/>${g}<rect x="105" y="54" width="10" height="${f1(Math.max(0,top-54))}" fill="url(#post)"/><ellipse cx="110" cy="54" rx="5" ry="1.6" fill="#eef1f4"/>`;
+    g+=`<path d="${d}" fill="${edge(p)}"/><path d="${d}" fill="url(#bandshade)"/><g transform="translate(110 ${f1(y)}) scale(1 ${KS})">${face(p,R,6)}</g>`;y-=k}
+  return `<polygon points="-10,248 230,248 238,282 -18,282" fill="url(#wood)"/><rect x="-18" y="282" width="256" height="14" fill="#d6be8e"/>${[286,290,294].map(y=>`<line x1="-18" x2="238" y1="${y}" y2="${y}" stroke="#a9874f" stroke-opacity=".55"/>`).join('')}<ellipse cx="114" cy="270" rx="100" ry="13" fill="url(#fsh)"/><path d="M30 256V266A80 24 0 0 0 190 266V256Z" fill="#202226"/><ellipse cx="110" cy="256" rx="80" ry="24" fill="url(#iron)"/><rect x="105" y="54" width="10" height="202" fill="url(#post)"/>${g}<rect x="105" y="54" width="10" height="${f1(Math.max(0,top-54))}" fill="url(#post)"/><ellipse cx="110" cy="54" rx="5" ry="1.6" fill="#eef1f4"/>`;
 }
 
 // ---- progress chart: best-so-far as a step line, every entry as a dot, goal as a dashed reference line
@@ -334,6 +352,7 @@ function render(){
   const l=ls.find(x=>x.id===cur),es=ents(cur),b=best(es),ld=b?load(b.v,u):{out:[],rest:0};
   const g=l.goal&&+l.goal.w>0?cv(+l.goal.w,l.goal.u):null;
   for(const x of document.querySelectorAll('[data-u]'))x.setAttribute('aria-pressed',x.dataset.u===u);
+  for(const x of document.querySelectorAll('[data-p]'))x.setAttribute('aria-pressed',x.dataset.p===S.plates);
   $('#wu').textContent=$('#gu').textContent=u;
   $('#save').disabled=$('#gset').disabled=!ready;
   $('#rml').hidden=isDef(cur);
@@ -351,11 +370,11 @@ function render(){
   $('#side').innerHTML=!b?'':ld.under?`<span class="lab">Lighter than the empty ${BAR[u]} ${u} bar</span>`:`<span class="lab">Per side</span> ${chips(ld.out)||'<span class="lab">empty bar</span>'}${ld.rest?` <span class="lab">+${fmt(ld.rest)} ${u} won't load with standard plates</span>`:''}`;
 
   // redraw the bar only when its plates change, so a late save echo doesn't cut the slide-in
-  const key=cur+u,sig=key+'|'+ws(ld.out);
+  const key=cur+u+S.plates,sig=key+'|'+ws(ld.out)+'|'+(b?b.v:'')+'|'+l.name;
   if(sig!==last.sig){
     const prev=last.key===key?last.pl:[];
     let i0=ld.out.findIndex((p,i)=>p[0]!==prev[i]);if(i0<0)i0=1/0;
-    $('#scene').innerHTML=DEFS+scene(ld.out,i0);
+    $('#scene').innerHTML=DEFS+scene(ld.out,i0,{n:l.name,w:b?fmt(b.v)+' '+u.toUpperCase():''});
     last={key,sig,pl:ld.out.map(p=>p[0])};
   }
   const nd=g==null?[]:need(load(g,u).out,ld.out);
@@ -383,7 +402,7 @@ function boom(){const s=$('.scw');s.classList.remove('cele');void s.offsetWidth;
 const mem=(k,id,v)=>{if(k==='set'){if(v)S=v}else{const t=k==='lift'?L:P;if(v)t[id]=v;else delete t[id]}};
 const readLocal=()=>{try{return JSON.parse(localStorage.getItem('pr-tracker'))||{}}catch{return{}}};
 function local(note){
-  const d=readLocal();L=d.L||{};P=d.P||{};S={unit:d.S?.unit==='lb'?'lb':'kg'};
+  const d=readLocal();L=d.L||{};P=d.P||{};S={unit:d.S?.unit==='lb'?'lb':'kg',plates:d.S?.plates==='bumper'?'bumper':'iron'};
   const save=()=>{try{localStorage.setItem('pr-tracker',JSON.stringify({L,P,S}))}catch{status('This browser blocks storage: entries last until you close the page.')}};
   put=(k,id,v)=>{mem(k,id,v);save();render()};
   del=(k,id)=>{mem(k,id,null);save();render()};
@@ -396,7 +415,7 @@ function remote(db,lp,pp,note,onFirst){
   del=(k,id)=>{mem(k,id,null);render();db.doc(path(k,id)).delete().catch(fail)};
   let got=0;const tm=setTimeout(()=>status('Still loading your lifts…'),10000);
   const arrive=bit=>{const first=got!==3;got|=bit;if(got===3&&first){clearTimeout(tm);ready=true;status(note);prefill();onFirst?.()}render()};
-  const u1=db.collection(lp).onSnapshot(qs=>{L={};for(const d of qs.docs){const v=d.data();if(d.id==='_settings'){if(v.unit==='kg'||v.unit==='lb')S={unit:v.unit}}else if(typeof v.name==='string')L[d.id]=v}arrive(1)},fail);
+  const u1=db.collection(lp).onSnapshot(qs=>{L={};for(const d of qs.docs){const v=d.data();if(d.id==='_settings'){S={unit:v.unit==='lb'?'lb':'kg',plates:v.plates==='bumper'?'bumper':'iron'}}else if(typeof v.name==='string')L[d.id]=v}arrive(1)},fail);
   const u2=db.collection(pp).onSnapshot(qs=>{P={};for(const d of qs.docs){const v=d.data();if(typeof v.lift==='string'&&+v.w>0&&(v.u==='kg'||v.u==='lb'))P[d.id]=v}arrive(2)},fail);
   return()=>{clearTimeout(tm);u1?.();u2?.()};
 }
@@ -444,7 +463,8 @@ $('#shelf').onclick=e=>{
 $('#addx').onclick=()=>{$('#addf').hidden=true;$('#nl').value=''};
 $('#addf').onsubmit=e=>{e.preventDefault();const name=$('#nl').value.trim().slice(0,40);if(!name||!ready)return;
   const id='c'+Date.now().toString(36);put('lift',id,{name,t:Date.now(),goal:null});cur=id;$('#addf').hidden=true;$('#nl').value='';prefill();render()};
-$('#unit').onclick=e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(!u||u===S.unit)return;put('set','_settings',{unit:u});prefill();render()};
+$('#unit').onclick=e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(!u||u===S.unit)return;put('set','_settings',{...S,unit:u});prefill();render()};
+$('#plates').onclick=e=>{const v=e.target.closest('[data-p]')?.dataset.p;if(!v||v===S.plates)return;put('set','_settings',{...S,plates:v});render()};
 $('#steps').onclick=e=>{const s=e.target.closest('[data-s]');if(!s)return;const w=Math.max(0,(+$('#w').value||0)+(+s.dataset.s));$('#w').value=fmt(w)};
 $('#logf').onsubmit=e=>{e.preventDefault();if(!ready)return;
   const w=+$('#w').value,d=$('#d').value;if(!(w>0&&w<=1500)||!/^\d{4}-\d\d-\d\d$/.test(d))return;
@@ -484,7 +504,7 @@ async function makeArt(){
   const c=cardData();if(!c)return null;
   const{u,b}=c,F='"Barlow Condensed",Barlow,system-ui,sans-serif',B='Barlow,system-ui,sans-serif';
   await Promise.all(['800','700'].map(w=>document.fonts?.load(`${w} 100px "Barlow Condensed"`))).catch(()=>{});
-  const[sc,lone]=await Promise.all([svgImg(scene(c.pl),[0,0,900,320]),svgImg(bar(c.pl),[0,30,900,220])]);
+  const[sc,lone]=await Promise.all([svgImg(scene(c.pl,1/0,{n:c.name,w:fmt(b.v)+' '+u.toUpperCase()}),[0,0,900,320]),svgImg(bar(c.pl),[0,30,900,220])]);
   // story: text kept between y 250 and 1670, clear of Instagram's own top and bottom bars
   const s=document.createElement('canvas');s.width=1080;s.height=1920;const x=s.getContext('2d');
   x.fillStyle='#141517';x.fillRect(0,0,1080,1920);x.fillStyle='rgba(255,255,255,.045)';
@@ -497,7 +517,7 @@ async function makeArt(){
   let cx=80,cy=1262;x.font=`600 46px ${B}`;x.fillStyle='#a9afb6';x.fillText(c.pl.length?'Per side':'Empty bar',cx,cy+52);cx+=x.measureText('Per side').width+28;
   x.font=`700 52px ${F}`;x.textAlign='center';
   for(const p of c.pl){const t=fmt(p[0]),w=Math.max(84,x.measureText(t).width+40);if(cx+w>1000){cx=80;cy+=96}
-    x.fillStyle=p[1];pill(x,cx,cy,w,72,12);x.fillStyle=LIGHT.includes(p[1])?'#111':'#fff';x.fillText(t,cx+w/2,cy+54);cx+=w+14}
+    x.fillStyle=chipBg(p);pill(x,cx,cy,w,72,12);x.fillStyle=chipInk(p);x.fillText(t,cx+w/2,cy+54);cx+=w+14}
   x.textAlign='left';x.font=`600 52px ${B}`;x.fillStyle='#eceef0';
   [c.pb?`+${fmt(b.v-c.pb.v)} ${u} since ${day(c.pb.d)}`:`First PR logged ${day(b.d)}`,c.g==null?'':b.v>=c.g?`Goal of ${fmt(c.g)} ${u} reached`:`${fmt(c.g-b.v)} ${u} to my ${fmt(c.g)} ${u} goal`]
     .filter(Boolean).forEach((t,i)=>x.fillText(t,80,cy+190+i*76,920));
