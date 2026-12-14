@@ -1,18 +1,21 @@
 # Barbell PR tracker
 
 Your personal records as a loaded barbell, like the mini PR barbells lifters keep on their desks.
-Log a lift, the plates go on the bar, and a plate stand holds what you still need for your goal.
+Log a lift, the plates slide onto the bar, and a plate stand holds what you still need for your goal.
 Post the result to your Instagram story in one tap.
 
 **Open it:** https://inemyrovsk.github.io/barbell-pr-tracker/
 
-<img src="screenshots/phone.png" width="300" alt="Bench press at 102.5 kg, loaded with 25, 15 and 1.25 kg plates per side"> <img src="screenshots/story.png" width="300" alt="Instagram story image: New PR, bench press 102.5 kg">
+<img src="screenshots/phone.png" width="300" alt="Bench press at 102.5 kg: 3D bumper plates on a rack, plate stand, progress chart"> <img src="screenshots/story.png" width="300" alt="Instagram story image: New PR, bench press 102.5 kg">
 
 ## What it does
 
 - **Lifts**: bench press, squat, deadlift and overhead press, plus any lift you add.
-- **Loaded bar**: your PR drawn with competition-colour plates per side, in kg (20 kg bar) or lb (45 lb bar).
+- **Trophy shelf**: every lift as a mini barbell on one shelf, with your squat + bench + deadlift total.
+- **Loaded bar**: your PR in 3D competition bumper plates per side, in kg (20 kg bar) or lb (45 lb bar).
 - **Plate stand**: set a goal and the stand holds the plates you still have to add.
+- **PR celebration**: a new PR slides the plates on one by one with a "New PR" banner.
+- **Progress chart**: each lift's PR over time, every entry, and your goal line. Hover or use the arrow keys for details.
 - **History**: every entry with the change since the last one and PRs marked. Everything can be undone.
 - **Share story**: a 1080×1920 image of your PR for Instagram, through your phone's share menu.
 - **Copy sticker**: copies just the barbell and your number. Open an Instagram story over your own photo and paste.
@@ -24,11 +27,24 @@ Post the result to your Instagram story in one tap.
 
 ## Your data
 
-Entries stay in your browser on that device. Nothing is sent anywhere.
-Use **Export backup** before switching phones and **Import** on the new one.
+Signed out, entries stay in your browser on that device. Use **Export backup** before switching phones.
+
+Signed in (Google or email), entries sync through Firebase to every phone you sign in on. They are cached
+on the phone, so logging works offline and catches up when you have signal. The first sign-in on a phone
+moves anything logged there while signed out into your account. Each account can only read its own data
+(see `firestore.rules`).
 
 ## Development
 
-One static page, no build step: `index.html`, `sw.js` (offline cache), `manifest.webmanifest` and the icons.
-Serve the folder with any static server, for example `python3 -m http.server`.
+One static page, no build step: `index.html`, `sw.js` (offline cache), `manifest.webmanifest`, the icons
+and `firestore.rules`. Serve the folder with any static server, for example `python3 -m http.server`.
 After changing `index.html`, bump the cache name in `sw.js` so installed copies pick up the new version.
+
+### Firebase setup (once)
+
+1. Create a project at https://console.firebase.google.com (Google Analytics not needed).
+2. Authentication → Sign-in method: enable **Google** and **Email/Password**.
+3. Authentication → Settings → Authorized domains: add `inemyrovsk.github.io`.
+4. Firestore Database → Create database (production mode) → Rules: paste `firestore.rules` → Publish.
+5. Project settings → Your apps → Web app: copy `apiKey`, `authDomain`, `projectId` and `appId` into
+   `FB` near the top of the script in `index.html`. These values are public by design; the rules protect the data.
